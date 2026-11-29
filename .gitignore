@@ -19,3 +19,13 @@ nios_software/results/
 /quartus/**/*.wlf
 /quartus/**/*.bak
 /verilog/**/*.bak
+
+# Item 5: material auxiliar arquivado (nao faz parte da entrega)
+/quartus/RANSAC_Backup/
+
+# Arquivos regenerados pelo Platform Designer e estado local da interface
+/quartus/RANSAC_acelerado/nios_consensus_accel/
+/quartus/RANSAC_acelerado/nios_consensus_accel.sopcinfo
+/quartus/**/*.qws
+/quartus/**/*~
+/quartus/**/unsaved/
