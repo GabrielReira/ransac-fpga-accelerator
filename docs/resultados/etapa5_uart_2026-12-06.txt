@@ -1,0 +1,35 @@
+VALIDACAO DO ACELERADOR NA PLACA PELA UART
+
+Data: 06/12/2026
+Placa: Terasic DE2-115, FPGA EP4CE115F29C7.
+Sistema: nios_consensus_accel, revisao nios_accel, clock de 50 MHz.
+Firmware: uart_bridge.c, compilado com o BSP gerado para esse sistema.
+Cliente: uart_consensus.py, executado no computador pela porta COM3.
+Comunicacao: 9600 baud, 8 bits, sem paridade, 1 bit de parada (8N1).
+Entrada: pontos e coeficientes dos conjuntos existentes do testbench.
+Fonte: saidas do PowerShell informadas pelo usuario durante o teste na placa.
+
+Caminho validado:
+Python -> UART -> C no Nios II -> Avalon-MM -> acelerador Verilog -> Python.
+
+Resultados dos seis conjuntos:
+Imagem                 Pontos  Inliers  Esperado  Divergencias  Uncertain
+solidWhiteCurve          404      213       213             0          0
+solidWhiteRight          389      222       222             0          0
+solidYellowCurve         562      153       153             0          0
+solidYellowCurve2        720      199       199             0          0
+solidYellowLeft          755      181       181             0          0
+whiteCarLaneSwitch       726      196       196             0          0
+
+Total: 3556 pontos, sem divergencias na contagem ou nas decisoes individuais.
+A referencia usada pelo cliente foi expected_fixed.hex de cada conjunto.
+
+Testes preliminares:
+- Loopback isolado do USB-UART: mensagem UART_OK_9600 enviada e recebida
+  sem diferencas, com TXD ligado diretamente a RXD no adaptador.
+- Caso sintetico: 5 pontos, 3 inliers, decisoes 1 1 1 0 0 e zero divergencias.
+  O sinal uncertain=1 era esperado por haver pontos exatamente no threshold.
+
+Limite da validacao:
+Os testes validam a avaliacao de consenso para os pontos e modelos fornecidos.
+Nao executam o RANSAC completo nem comprovam ganho de desempenho.

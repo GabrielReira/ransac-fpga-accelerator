@@ -25,9 +25,9 @@ Estrutura definida para realização do projeto:
 
 Situação do item **5. Acelerador em Verilog**: acelerador de consenso em Verilog, interface Avalon-MM e sistema base Nios II implementados. O hardware foi compilado para 50 MHz e os testbenches passaram para os seis conjuntos de vetores de imagem.
 
-Também foram preparados um firmware C e um cliente Python para testar o acelerador pela UART serial, enviando pontos e coeficientes.
+O BSP e o ELF foram gerados e a implementação foi validada na DE2-115 em 06/12/2026. O teste pela ponte Python/UART/Nios II/acelerador passou nos seis conjuntos de vetores de imagem, sem divergências na contagem ou nas decisões individuais.
 
-**Pendente:** conectar o acelerador à avaliação de consenso da aplicação C existente, gerar o BSP e o ELF do sistema.
+**Pendente:** integrar a chamada ao acelerador na avaliação de consenso da aplicação RANSAC em C.
 
 ## Estrutura do repositório
 
@@ -108,7 +108,7 @@ Resultado esperado: 12 simulações concluídas, sem falhas.
 
 A ponte de teste utiliza `nios_software/nios/uart_bridge.c` e `python/uart_consensus.py` para enviar pontos e modelos pela UART.
 A configuração é 9600 baud, 8N1, com RX em AB22 e TX em AC15, utilizando adaptador USB–TTL com níveis lógicos de 3,3 V e GND comum.
-A geração do BSP/ELF e o teste dessa ponte na placa estão pendentes.
+A ponte foi validada na placa com os seis conjuntos de vetores, sem divergências. Veja o [registro dos resultados](docs/resultados/etapa5_uart_2026-12-06.txt).
 
 Veja [nios_software/README.md](nios_software/README.md) para a organização dos módulos, parâmetros, testes e uso dos buffers no Nios II.
 
