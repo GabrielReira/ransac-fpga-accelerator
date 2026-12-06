@@ -1,5 +1,9 @@
 #include "ransac.h"
+#ifdef LANE_CONSENSUS_ACCEL
+#include "consensus_accel.h"
+#endif
 
+#include "lane_profile.h"
 #include "poly.h"
 #include <math.h>
 #include <string.h>
@@ -45,7 +49,7 @@ bool ransac_fit(const Point *points, size_t count, const RansacConfig *config,
         return false;
     }
     /* Configuracao em pixels; calcula o quadrado apenas uma vez por chamada. */
-    double threshold_squared = config->threshold * config->threshold;
+    lane_real threshold_squared = config->threshold * config->threshold;
     if (!isfinite(threshold_squared) || threshold_squared == 0) {
         return false;
     }
@@ -62,8 +66,12 @@ bool ransac_fit(const Point *points, size_t count, const RansacConfig *config,
         }
     }
 
+#ifdef LANE_CONSENSUS_ACCEL
+    consensus_accel_prepare(points, count);
+#endif
     uint32_t state = config->seed == 0 ? UINT32_C(0x6d2b79f5) : config->seed;
     for (size_t iteration = 0; iteration < config->iterations; ++iteration) {
+        LANE_PROFILE_BEGIN(LANE_SECTION_SAMPLE);
         size_t sample[3];
         sample[0] = random_index(&state, count);
         do {
@@ -72,47 +80,65 @@ bool ransac_fit(const Point *points, size_t count, const RansacConfig *config,
         do {
             sample[2] = random_index(&state, count);
         } while (sample[2] == sample[0] || sample[2] == sample[1]);
+        LANE_PROFILE_END(LANE_SECTION_SAMPLE);
 
         Poly candidate;
-        if (!poly_fit(points, sample, 3, &candidate)) {
+        LANE_PROFILE_BEGIN(LANE_SECTION_MODEL);
+        bool fitted = poly_fit(points, sample, 3, &candidate);
+        LANE_PROFILE_END(LANE_SECTION_MODEL);
+        if (!fitted) {
             continue;
         }
-        size_t inliers = 3;
-        memcpy(workspace->candidate_ids, sample, sizeof(sample));
-        /* Gargalo O(k*N): pode ser substituido pelo acelerador em Verilog. */
-        for (size_t i = 0; i < count; ++i) {
-            if (i == sample[0] || i == sample[1] || i == sample[2]) {
-                continue;
-            }
-            double dx = points[i].x - poly_predict(&candidate, points[i].y);
-            if (dx * dx < threshold_squared) {
-                workspace->candidate_ids[inliers++] = i;
+        LANE_PROFILE_BEGIN(LANE_SECTION_CONSENSUS);
+        size_t inliers;
+#ifdef LANE_CONSENSUS_ACCEL
+        if (!consensus_accel_evaluate(&candidate, config->threshold, sample,
+                                      workspace->candidate_ids, &inliers))
+#endif
+        {
+            inliers = 3;
+            memcpy(workspace->candidate_ids, sample, sizeof(sample));
+            /* Caminho original: P1 e fallback numerico da P2. */
+            for (size_t i = 0; i < count; ++i) {
+                if (i == sample[0] || i == sample[1] || i == sample[2]) {
+                    continue;
+                }
+                lane_real dx = points[i].x - poly_predict(&candidate, points[i].y);
+                if (dx * dx < threshold_squared) {
+                    workspace->candidate_ids[inliers++] = i;
+                }
             }
         }
+        LANE_PROFILE_END(LANE_SECTION_CONSENSUS);
         if (inliers < config->min_inliers) {
             continue;
         }
         /* Como no Python: ajusta uma vez sobre o consenso, sem reclassifica-lo. */
         Poly consensus_model;
-        if (!poly_fit(points, workspace->candidate_ids, inliers, &consensus_model)) {
+        LANE_PROFILE_BEGIN(LANE_SECTION_REFINE);
+        fitted = poly_fit(points, workspace->candidate_ids, inliers, &consensus_model);
+        LANE_PROFILE_END(LANE_SECTION_REFINE);
+        if (!fitted) {
             continue;
         }
-        double error = 0;
-        double low = INFINITY, high = -INFINITY;
+        LANE_PROFILE_BEGIN(LANE_SECTION_ERROR);
+        lane_real error = 0;
+        lane_real low = INFINITY, high = -INFINITY;
         for (size_t i = 0; i < inliers; ++i) {
             Point point = points[workspace->candidate_ids[i]];
-            double dx = point.x - poly_predict(&consensus_model, point.y);
+            lane_real dx = point.x - poly_predict(&consensus_model, point.y);
             error += dx * dx;
-            low = fmin(low, point.y);
-            high = fmax(high, point.y);
+            low = lane_fmin(low, point.y);
+            high = lane_fmax(high, point.y);
         }
-        error /= (double)inliers;
+        error /= (lane_real)inliers;
         if (isfinite(error) && (!result->found || inliers > result->inlier_count ||
             (inliers == result->inlier_count && error < result->mean_squared_error))) {
             *result = (LaneResult){true, consensus_model, inliers, error, low, high};
             memcpy(workspace->best_ids, workspace->candidate_ids,
                    inliers * sizeof(*workspace->best_ids));
         }
+        LANE_PROFILE_END(LANE_SECTION_ERROR);
     }
     return true;
 }

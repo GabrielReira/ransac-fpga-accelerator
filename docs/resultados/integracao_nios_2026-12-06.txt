@@ -1,0 +1,49 @@
+Integracao da etapa 5 com feat/nios-integration — 06/12/2026
+
+Branch: feature/etapa5-integracao-nios
+Bases: etapa 5 em 0a9bf85; origin/feat/nios-integration em 8043998.
+
+Placa DE2-115, EP4CE115F29C7; Quartus/Nios EDS 20.1.1.
+Nios II/e, sem FPU, clock 50 MHz; SDRAM de 128 MiB.
+Hardware gerado, compilado e programado; BSP/ELF carregado e verificado.
+Compilacao Quartus: 0 erros, 17 warnings; 6.985 elementos logicos.
+Timing interno: setup +4,003 ns no canto lento 85 C.
+O SDC da plataforma ainda nao define os atrasos externos da SDRAM.
+
+Teste fisico do pipeline completo via ISMCE:
+RGB 320x180; double; 1000 tentativas; threshold 1 px;
+minimo 50 inliers; seed 42; espessura 3.
+Referencia: a mesma aplicacao C sem aceleracao, compilada no computador.
+HW/SW = modelos aceitos do acelerador / modelos recalculados em software.
+
+Imagem                Pontos Inliers     HW     SW  Hash mascara  Resultado
+solidWhiteCurve         114      69    885     97  0xeae21610  PASS
+solidWhiteRight         115      71    891     77  0x7208eb40  PASS
+solidYellowCurve        141      65    917     60  0x9846a2a5  PASS
+solidYellowCurve2       191      68    864    103  0xead7b585  PASS
+solidYellowLeft         185      68    883     91  0x40a9acde  PASS
+whiteCarLaneSwitch      192      70    868    111  0xc77361b9  PASS
+
+Nas seis imagens: status, RGB de entrada, pontos, inliers, coeficientes,
+MSE e hash da mascara coincidiram com a referencia C. Os coeficientes
+apresentaram desvio zero nos logs. Todas usaram efetivamente o acelerador.
+As contagens diferem dos testes anteriores de vetores UART: aqui a imagem
+foi reduzida e o RANSAC completo selecionou o modelo entre 1000 tentativas.
+
+Regressao no computador:
+- Pipeline original versus driver com modelo MMIO inteiro: seis imagens
+  em double e seis em float, sem diferencas em modelo, mascara ou debug.
+- Margem numerica, limite estrito, conversao, capacidade, reutilizacao dos
+  pontos, hardware ausente, timeout e leitura invalida: passaram.
+- Testes existentes do nucleo C: passaram.
+- Builds Nios II: acelerado double, acelerado float, somente-software double
+  e ponte UART: passaram com -Wall -Wextra -Werror nas fontes da aplicacao.
+- Testbenches Verilog preservados; RTL sem alteracoes nesta integracao.
+
+UART no hardware integrado, 9600 baud, COM3:
+- Caso artificial: 3/3 inliers, zero divergencias, uncertain=1 esperado.
+- solidWhiteCurve (vetores originais): 213/213, zero divergencias, uncertain=0.
+
+Proximos passos: comparacao formal P1/P2 e analise dos atrasos externos da
+SDRAM (etapa 6); transferencia de imagens pela UART e comparador final
+continuam nas etapas seguintes. Estes testes nao demonstram speedup.

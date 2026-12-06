@@ -18,7 +18,7 @@ Estrutura definida para realização do projeto:
 - [x] **2. Profiling em Python** — identificar os gargalos computacionais
 - [x] **3. Python para C** — entrada RGB, buffers estáticos e aplicação para o Nios II; validação com o BSP e na placa pendente
 - [ ] **4. Validação do C no Nios II** — leitura de memória via _In-System Memory Content Editor_ (Quartus); usa-se uma imagem reduzida para caber nas memórias internas da FPGA
-- [ ] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
+- [x] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
 - [ ] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
 - [ ] **7. Comunicação UART** — integração entre o host Python e o sistema embarcado (Nios II + Verilog) via Platform Designer
 - [ ] **8. Algoritmo comparador (Python)** — validação final comparando as imagens produzidas pelo algoritmo Python de referência com as imagens obtidas da implementação completa em FPGA
@@ -27,7 +27,11 @@ Situação do item **5. Acelerador em Verilog**: acelerador de consenso em Veril
 
 O BSP e o ELF foram gerados e a implementação foi validada na DE2-115 em 06/12/2026. O teste pela ponte Python/UART/Nios II/acelerador passou nos seis conjuntos de vetores de imagem, sem divergências na contagem ou nas decisões individuais.
 
-**Pendente:** integrar a chamada ao acelerador na avaliação de consenso da aplicação RANSAC em C.
+Na branch `feature/etapa5-integracao-nios`, a aplicação C da branch
+`feat/nios-integration` chama o acelerador durante o RANSAC e recalcula em
+software os modelos com decisões incertas. O sistema usa SDRAM, mantendo
+a ponte de testes UART. Veja [como compilar e validar a integração](docs/integracao_nios.md).
+O pipeline completo passou na placa nas seis imagens reduzidas para 320×180, em double, com 1.000 tentativas. Veja o [registro da integração](docs/resultados/integracao_nios_2026-12-06.txt). A medição comparativa de desempenho continua na etapa 6.
 
 ## Estrutura do repositório
 
@@ -49,7 +53,7 @@ O BSP e o ELF foram gerados e a implementação foi validada na DE2-115 em 06/12
 │   └── tb/
 ├── quartus/               # Projetos Quartus / Platform Designer
 │   ├── RANSAC_NIOS/       # P1 — versão somente-software
-│   └── RANSAC_Acelerado/  # P2 — versão híbrida hardware/software
+│   └── RANSAC_acelerado/  # P2 — versão híbrida hardware/software
 ├── docs/                  # Relatório, imagens de teste, resultados e gráficos
 └── README.md
 ```
@@ -77,12 +81,11 @@ O teste host grava a matriz (`_mask.bin`, um byte `0/1` por pixel), a imagem de 
 
 ## Compilar o projeto no Quartus
 
-O projeto `RANSAC_NIOS` contém o sistema base com Nios II, memória interna e JTAG UART. Foi compilado no **Quartus Prime Lite 20.1.1 (build 720)** para a placa **DE2-115**, com o FPGA `EP4CE115F29C7`.
-
-1. No Quartus, abra `quartus/RANSAC_NIOS/consensus_lab.qpf` em **File → Open Project**.
-2. Abra **Tools → Platform Designer** e carregue `quartus/RANSAC_NIOS/nios_consensus.qsys`. Clique em **Generate HDL** e selecione **Verilog** para síntese. Esse passo recria os arquivos gerados que ficam fora do Git.
-3. Volte ao Quartus, confira se `de2_115_top` está selecionado como _top-level_ e rode **Processing → Start Compilation**.
-4. Com a DE2-115 ligada, a chave **SW19** em **RUN** e o cabo na porta **USB Blaster**, abra **Tools → Programmer**, selecione **USB-Blaster** e use o modo **JTAG**. Carregue `quartus/RANSAC_NIOS/output_files/consensus_lab.sof`, marque **Program/Configure** e clique em **Start**.
+A plataforma somente-software da branch `feat/nios-integration` usa Nios II,
+SDRAM e ferramentas de validação pelo In-System Memory Content Editor.
+Os comandos de geração e compilação estão em
+[quartus/RANSAC_NIOS/README.md](quartus/RANSAC_NIOS/README.md).
+A versão acelerada está descrita abaixo.
 
 ## Item 5: Acelerador em Verilog
 
@@ -93,6 +96,9 @@ Para compilar no Quartus Prime Lite 20.1.1:
 1. Abra o projeto e selecione a revisão `nios_accel`.
 2. No Platform Designer, abra `nios_consensus_accel.qsys` e execute **Generate HDL**, selecionando Verilog para síntese.
 3. Volte ao Quartus e execute **Processing → Start Compilation**.
+
+Os comandos de geração do sistema, compilação do BSP/programa C e carga
+na placa estão em [docs/integracao_nios.md](docs/integracao_nios.md).
 
 O resultado é gerado em `quartus/RANSAC_acelerado/output_files/nios_accel/nios_accel.sof`. Repita a geração do HDL após modificar o Verilog.
 
