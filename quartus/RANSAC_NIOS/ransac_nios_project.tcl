@@ -52,4 +52,15 @@ pins DRAM_DQM {PIN_U2 PIN_W4 PIN_K8 PIN_N8}
 pin DRAM_RAS_N PIN_U6
 pin DRAM_WE_N PIN_V6
 
+# Orcamentos de carga externa (pF): duas entradas nos sinais compartilhados,
+# uma entrada por DQ/DQM, incluindo margem para a placa. Nao sao medicoes.
+foreach port {DRAM_CAS_N DRAM_CKE DRAM_CS_N DRAM_RAS_N DRAM_WE_N DRAM_CLK} {
+    set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to $port
+}
+foreach {port count load} {DRAM_ADDR 13 15 DRAM_BA 2 15 DRAM_DQ 32 10 DRAM_DQM 4 10} {
+    for {set bit 0} {$bit < $count} {incr bit} {
+        set_instance_assignment -name OUTPUT_PIN_LOAD $load -to "${port}\[$bit\]"
+    }
+}
+
 project_close

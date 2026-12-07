@@ -164,8 +164,9 @@ continua recebendo pontos/modelos. O teste completo usa ISMCE, como previsto
 no roteiro. A comparação formal de desempenho entre P1 e P2 pertence à
 etapa 6 e deve usar a mesma imagem, aritmética, seed e número de tentativas.
 
-O SDC herdado da plataforma SDRAM define os clocks e as exceções, mas ainda
-não contém os atrasos externos de entrada/saída da SDRAM. As folgas dos
-caminhos internos e um teste funcional na placa não substituem essa análise.
+Os atrasos externos da SDRAM estão definidos em `quartus/RANSAC_NIOS/sdram_de2_115.sdc`,
+compartilhado pelos projetos P1 e P2. A interface passou na análise de setup/hold
+dos três cantos e em uma revalidação na placa. O [registro de timing](resultados/etapa6_timing_sdram)
+descreve os orçamentos externos, as folgas e o comando para reproduzir a análise.
 
 O [registro dos testes](resultados/integracao_nios_2026-12-06.txt) contém os resultados desta integração.

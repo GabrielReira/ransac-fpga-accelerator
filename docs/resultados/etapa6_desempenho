@@ -1,0 +1,58 @@
+Etapa 6 — Validacao e desempenho do RANSAC com acelerador
+
+Configuracao
+- DE2-115, EP4CE115F29C7; Nios II/e, sem FPU, 50 MHz; SDRAM de 128 MiB.
+- Imagens RGB 320x180; double; 1000 tentativas; threshold 1 px;
+  minimo de 50 inliers; seed 42; espessura 3.
+- Mesmo hardware integrado nas duas versoes: C sem chamada ao acelerador
+  (SoftwareOnly) e C com driver do acelerador e fallback numerico.
+- Seis imagens, tres execucoes por versao: 36 testes, todos PASS.
+- solidWhiteCurve foi executada separadamente; as outras cinco imagens
+  foram medidas nas mesmas condicoes, com automacao local.
+
+Resultados funcionais
+Em todas as execucoes, pontos, inliers, coeficientes, MSE, hash do RGB
+recebido e hash da mascara coincidiram com a referencia C no computador.
+As duas versoes e as tres rodadas produziram os mesmos resultados.
+O acelerador foi efetivamente utilizado em todas as seis imagens.
+
+Tempos medios do processamento completo
+Imagem                 Sem aceleracao (s)  Com aceleracao (s)  Ganho
+solidWhiteCurve                    197,69               84,07   2,35x
+solidWhiteRight                    200,17               84,65   2,36x
+solidYellowCurve                   201,73               54,09   3,73x
+solidYellowCurve2                  257,80               65,63   3,93x
+solidYellowLeft                    253,96               64,35   3,95x
+whiteCarLaneSwitch                 263,59               69,45   3,80x
+
+Os tempos sao calculados pelos ciclos internos do FPGA / 50.000.000.
+O processamento completo inclui carga dos pontos, driver e recálculos
+em software; a transferencia da imagem pelo computador fica fora da medicao.
+Ganho por imagem = media dos ciclos sem aceleracao / media com aceleracao.
+
+Ganho conjunto das seis imagens: 3,26x.
+Reducao do tempo conjunto: 69,29%.
+O ganho conjunto usa a soma dos tempos medios de cada versao.
+A secao de consenso apresentou ganhos de 6,84x a 9,74x. A carga inicial
+dos pontos fica fora dessa secao e esta incluida no tempo total.
+A maior variacao entre minimo e maximo das tres rodadas ficou abaixo
+de 0,0011% do tempo medio, considerando cada imagem e versao.
+
+Ciclos totais por rodada (dados para recalcular as medias)
+Imagem                 Versao        Rodada 1     Rodada 2     Rodada 3
+solidWhiteCurve        software   9884286795   9884287104   9884296469
+solidWhiteCurve        accel      4203382230   4203390306   4203381298
+solidWhiteRight        software  10008511923  10008531063  10008515032
+solidWhiteRight        accel      4232715156   4232721043   4232718028
+solidYellowCurve       software  10086490086  10086523029  10086542611
+solidYellowCurve       accel      2704302171   2704329596   2704326029
+solidYellowCurve2      software  12889844736  12889903423  12889882485
+solidYellowCurve2      accel      3281416666   3281431431   3281428396
+solidYellowLeft        software  12698028917  12698024225  12698042664
+solidYellowLeft        accel      3217445156   3217424109   3217443637
+whiteCarLaneSwitch     software  13179495575  13179533934  13179504186
+whiteCarLaneSwitch     accel      3472544720   3472563883   3472570791
+
+Escopo: resultados medidos nesta placa e configuracao. A comparacao
+corresponde ao processamento no Nios II, com imagens recebidas por ISMCE.
+Os logs completos e arquivos de trabalho ficam em nios_software/build/medicoes/.

@@ -29,3 +29,12 @@ nios_software/results/
 /quartus/**/*.qws
 /quartus/**/*~
 /quartus/**/unsaved/
+
+# Auxiliares locais de automacao; fontes, testes e configuracoes permanecem versionados.
+/nios_software/nios/build_nios.ps1
+/nios_software/nios/load_nios.ps1
+/nios_software/tests/build_accel_test.cmd
+/nios_software/tools/build_reference.cmd
+/quartus/RANSAC_acelerado/build_hw.ps1
+/nios_software/nios/medir_cinco_imagens.ps1
+/quartus/RANSAC_acelerado/verificar_sdram.tcl

@@ -19,7 +19,7 @@
 #
 # Quartus Prime
 # Version 20.1.1 Build 720 11/11/2020 SJ Lite Edition
-# Date created = 19:41:12  December 06, 2026
+# Date created = 23:31:26  December 06, 2026
 #
 # -------------------------------------------------------------------------- #
 #
@@ -41,7 +41,7 @@ set_global_assignment -name FAMILY "Cyclone IV E"
 set_global_assignment -name DEVICE EP4CE115F29C7
 set_global_assignment -name TOP_LEVEL_ENTITY de2_115_accel_top
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 20.1.1
-set_global_assignment -name PROJECT_CREATION_TIME_DATE "19:41:12  DECEMBER 06, 2026"
+set_global_assignment -name PROJECT_CREATION_TIME_DATE "23:31:26  DECEMBER 06, 2026"
 set_global_assignment -name LAST_QUARTUS_VERSION "20.1.1 Lite Edition"
 set_global_assignment -name VERILOG_FILE de2_115_accel_top.v
 set_global_assignment -name QIP_FILE nios_consensus_accel/synthesis/nios_consensus_accel.qip
@@ -197,3 +197,60 @@ set_location_assignment PIN_AB22 -to UART_RXD
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_RXD
 set_location_assignment PIN_AC15 -to UART_TXD
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_TXD
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_CAS_N
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_CKE
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_CS_N
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_RAS_N
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_WE_N
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_CLK
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[0]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[1]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[2]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[3]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[4]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[5]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[6]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[7]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[8]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[9]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[10]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[11]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_ADDR[12]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_BA[0]
+set_instance_assignment -name OUTPUT_PIN_LOAD 15 -to DRAM_BA[1]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[0]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[1]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[2]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[3]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[4]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[5]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[6]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[7]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[8]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[9]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[10]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[11]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[12]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[13]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[14]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[15]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[16]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[17]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[18]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[19]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[20]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[21]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[22]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[23]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[24]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[25]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[26]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[27]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[28]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[29]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[30]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQ[31]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQM[0]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQM[1]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQM[2]
+set_instance_assignment -name OUTPUT_PIN_LOAD 10 -to DRAM_DQM[3]

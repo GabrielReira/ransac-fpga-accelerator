@@ -16,22 +16,20 @@ Estrutura definida para realização do projeto:
 
 - [x] **1. Aplicação em Python** — implementação de referência do RANSAC para validar o algoritmo
 - [x] **2. Profiling em Python** — identificar os gargalos computacionais
-- [x] **3. Python para C** — entrada RGB, buffers estáticos e aplicação para o Nios II; validação com o BSP e na placa pendente
-- [ ] **4. Validação do C no Nios II** — leitura de memória via _In-System Memory Content Editor_ (Quartus); usa-se uma imagem reduzida para caber nas memórias internas da FPGA
+- [x] **3. Python para C** — entrada RGB, buffers estáticos e aplicação para o Nios II
+- [x] **4. Validação do C no Nios II** — execução na placa via _In-System Memory Content Editor_ (Quartus), com imagens reduzidas e buffers de processamento na SDRAM
 - [x] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
-- [ ] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
-- [ ] **7. Comunicação UART** — integração entre o host Python e o sistema embarcado (Nios II + Verilog) via Platform Designer
+- [x] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
+- [ ] **7. Comunicação UART** — transmissão de imagens entre o host Python e o sistema embarcado (Nios II + Verilog) via UART
 - [ ] **8. Algoritmo comparador (Python)** — validação final comparando as imagens produzidas pelo algoritmo Python de referência com as imagens obtidas da implementação completa em FPGA
 
-Situação do item **5. Acelerador em Verilog**: acelerador de consenso em Verilog, interface Avalon-MM e sistema base Nios II implementados. O hardware foi compilado para 50 MHz e os testbenches passaram para os seis conjuntos de vetores de imagem.
+Situação dos itens **5 e 6**: acelerador de consenso em Verilog integrado à aplicação C no Nios II, com interface Avalon-MM e SDRAM. O C recalcula em software os modelos com decisões incertas. O hardware foi compilado para 50 MHz e os testbenches passaram nos seis conjuntos de vetores de imagem.
 
-O BSP e o ELF foram gerados e a implementação foi validada na DE2-115 em 06/12/2026. O teste pela ponte Python/UART/Nios II/acelerador passou nos seis conjuntos de vetores de imagem, sem divergências na contagem ou nas decisões individuais.
+As versões sem e com aceleração foram validadas na DE2-115 com seis imagens reduzidas para 320×180, em `double`, com 1.000 tentativas e três execuções por versão. Os 36 testes passaram. Os registros estão em [validação da integração](docs/resultados/integracao_nios_2026-12-06.txt) e [desempenho da etapa 6](docs/resultados/etapa6_desempenho).
 
-Na branch `feature/etapa5-integracao-nios`, a aplicação C da branch
-`feat/nios-integration` chama o acelerador durante o RANSAC e recalcula em
-software os modelos com decisões incertas. O sistema usa SDRAM, mantendo
-a ponte de testes UART. Veja [como compilar e validar a integração](docs/integracao_nios.md).
-O pipeline completo passou na placa nas seis imagens reduzidas para 320×180, em double, com 1.000 tentativas. Veja o [registro da integração](docs/resultados/integracao_nios_2026-12-06.txt). A medição comparativa de desempenho continua na etapa 6.
+As restrições externas da SDRAM foram verificadas nos três cantos de timing, conforme os orçamentos descritos no [registro de timing da SDRAM](docs/resultados/etapa6_timing_sdram). O teste na placa também passou após a recompilação.
+
+Veja [como compilar e validar a integração](docs/integracao_nios.md).
 
 ## Estrutura do repositório
 

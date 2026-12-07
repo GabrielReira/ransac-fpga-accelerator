@@ -19,12 +19,12 @@
 #
 # Quartus Prime
 # Version 20.1.1 Build 720 11/11/2020 SJ Lite Edition
-# Date created = 19:41:12  December 06, 2026
+# Date created = 23:31:26  December 06, 2026
 #
 # -------------------------------------------------------------------------- #
 
 QUARTUS_VERSION = "20.1"
-DATE = "19:41:12  December 06, 2026"
+DATE = "23:31:26  December 06, 2026"
 
 # Revisions
 

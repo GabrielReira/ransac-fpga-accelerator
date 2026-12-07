@@ -30,7 +30,7 @@ esac
 rm -rf "$work"
 mkdir -p "$work"
 cp "$here"/ransac_nios_qsys.tcl "$here"/ransac_nios_project.tcl \
-   "$here"/ransac_nios_top.v "$here"/ransac_nios.sdc "$work"/
+   "$here"/ransac_nios_top.v "$here"/ransac_nios.sdc "$here"/sdram_de2_115.sdc "$work"/
 cd "$work"
 
 qsys-script --script=ransac_nios_qsys.tcl --cmd="set cpu_impl $cpu_impl; set fpu $fpu"
