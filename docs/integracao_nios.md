@@ -159,10 +159,11 @@ ACCEL=1 APP=ismce SOPCINFO="$PWD/quartus/RANSAC_acelerado/nios_consensus_accel.s
 
 ## Limites desta entrega
 
-A integração não transforma a ponte UART em receptor de imagens: ela
-continua recebendo pontos/modelos. O teste completo usa ISMCE, como previsto
-no roteiro. A comparação formal de desempenho entre P1 e P2 pertence à
-etapa 6 e deve usar a mesma imagem, aritmética, seed e número de tentativas.
+A ponte `uart_bridge.c` continua recebendo pontos/modelos. Os testes de
+desempenho da etapa 6 usam ISMCE, com a mesma imagem, aritmética, seed e
+número de tentativas entre P1 e P2. Para enviar imagens pela serial, a
+etapa 7 acrescenta o firmware `uart_image.c` e o cliente Python, conforme
+o [guia da UART](etapa7_uart.md).
 
 Os atrasos externos da SDRAM estão definidos em `quartus/RANSAC_NIOS/sdram_de2_115.sdc`,
 compartilhado pelos projetos P1 e P2. A interface passou na análise de setup/hold

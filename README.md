@@ -20,7 +20,7 @@ Estrutura definida para realização do projeto:
 - [x] **4. Validação do C no Nios II** — execução na placa via _In-System Memory Content Editor_ (Quartus), com imagens reduzidas e buffers de processamento na SDRAM
 - [x] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
 - [x] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
-- [ ] **7. Comunicação UART** — transmissão de imagens entre o host Python e o sistema embarcado (Nios II + Verilog) via UART
+- [x] **7. Comunicação UART** — envio de imagens pelo Python, processamento no Nios II com o acelerador e retorno dos resultados pela serial. [Instruções de uso](docs/etapa7_uart.md) e [resultados dos testes](docs/resultados/etapa7_uart).
 - [ ] **8. Algoritmo comparador (Python)** — validação final comparando as imagens produzidas pelo algoritmo Python de referência com as imagens obtidas da implementação completa em FPGA
 
 Situação dos itens **5 e 6**: acelerador de consenso em Verilog integrado à aplicação C no Nios II, com interface Avalon-MM e SDRAM. O C recalcula em software os modelos com decisões incertas. O hardware foi compilado para 50 MHz e os testbenches passaram nos seis conjuntos de vetores de imagem.

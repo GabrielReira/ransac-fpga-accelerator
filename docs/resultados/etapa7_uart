@@ -1,0 +1,60 @@
+# Etapa 7 — resultados da comunicação UART
+
+Plataforma: DE2-115, Nios II/e a 50 MHz, SDRAM e acelerador de consenso.
+Comunicação real pela COM3, 9600 baud, 8N1, protocolo RIMG versão 1.
+Firmware: `nios_software/nios/uart_image.c`; cliente: `python/uart_image.py`.
+O hardware é o mesmo da etapa 6. O novo ELF foi compilado com Nios EDS
+20.1, `-O2`, `double` e `LANE_CONSENSUS_ACCEL`, carregado e verificado
+pelo USB-Blaster. A compilação C passou com `-Wall -Wextra -Werror`.
+
+## Testes realizados
+
+| Entrada pela UART | Resultado |
+| --- | --- |
+| Imagem preta 13×7 | Sem faixa e sem pontos; máscara e RGB de debug exatos |
+| `solidWhiteCurve.jpg`, reduzida para 320×180 | 114 pontos, 69 inliers; modelo, máscara e debug coincidem com a referência C |
+| Nova imagem preta 13×7 após a imagem real | Sem faixa; contagens zeradas, sem recarregar o ELF |
+
+No teste real, o Python decodificou e reduziu a imagem com `INTER_AREA`,
+enviou os 172.800 bytes RGB, solicitou o processamento e recebeu a máscara,
+o modelo e o RGB de debug. O RANSAC foi executado na placa, com 1.000
+tentativas, threshold 1 px, mínimo de 50 inliers, seed 42 e espessura 3 px.
+
+- Modelos avaliados no hardware: 885.
+- Modelos reavaliados em software: 97.
+- Ciclos do pipeline: 4205856149 (84.11712298 s a 50 MHz).
+- Hash FNV-1a do RGB de entrada: `0x5042fbc0`.
+- Hash FNV-1a da máscara descompactada: `0xeae21610`.
+- Hash FNV-1a do RGB de debug: `0x0481dbb8`.
+- Pixels divergentes na máscara: **0**.
+- Bytes divergentes no RGB de debug: **0**.
+- Modelo, MSE, limites verticais e contagens: **iguais** à referência C.
+
+A referência foi a saída C `double` da revalidação da etapa 6 após o ajuste
+de timing: `nios_software/build/ismce/apos_timing/reference_*`.
+O tempo acima exclui transferência serial e cálculo dos hashes; não é o
+tempo total de envio e recebimento da imagem.
+
+O firmware também rejeitou CRC incorreto, comando desconhecido, dimensões
+inválidas, offset incorreto, processamento de imagem incompleta, leitura
+antes do resultado e hash RGB divergente. Um pacote interrompido foi
+descartado por timeout e a comunicação foi retomada sem recarregar o ELF.
+Os cinco testes do cliente passaram, cobrindo leitura/escrita fragmentada,
+CRC corrompido, sequência incorreta, status de erro e resposta truncada.
+
+## Reproduzir
+
+Após carregar `uart_image.elf`, execute na raiz do repositório:
+
+```powershell
+python python/uart_image.py --port COM3 --image python/test_images/solidWhiteCurve.jpg --debug
+```
+
+As saídas ficam em `nios_software/results/uart/solidWhiteCurve_320x180_*`,
+ignoradas pelo Git. As instruções de compilação e carga estão em
+[etapa 7 — UART](../etapa7_uart.md).
+
+Este registro valida a comunicação de imagens e a execução integrada em
+um caso real e casos sem faixa. Não repete os seis casos de desempenho
+da etapa 6. A comparação com o algoritmo Python de referência continua
+sendo a etapa 8.
