@@ -86,3 +86,6 @@ Para repetir os testes do comparador e da leitura do dump com NumPy e OpenCV:
 python3 -m unittest discover -s python/comparator -v
 python3 -m unittest discover -s nios_software/tests -p test_ismce_mask.py -v
 ```
+
+Quando o Python inclui Tcl via tkinter, os testes também executam o
+script de captura com uma MBOX simulada, sem Quartus ou placa.
