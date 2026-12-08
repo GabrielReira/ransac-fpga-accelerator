@@ -24,9 +24,14 @@ Dimensoes vem da MBOX*/
 
 static uint8_t rgb[IMG_CAPACITY];
 static uint8_t mask[IMG_CAPACITY / 3];
+static size_t mask_size;
 static Point points[LANE_MAX_POINTS];
 static size_t candidate_ids[LANE_MAX_POINTS];
 static size_t best_ids[LANE_MAX_POINTS];
+
+_Static_assert(MBOX_MASK_CHUNK_BYTES % 4 == 0 &&
+               4 * MBOX_MASK_DATA + MBOX_MASK_CHUNK_BYTES <= MAILBOX_SPAN,
+               "O bloco de exportacao da mascara precisa caber na MBOX");
 
 // IORD/IOWR passam por fora do cache de dados, o que importa no Nios II/f
 static uint32_t mbox_read(unsigned word)
@@ -54,6 +59,7 @@ static void mbox_write_double(unsigned word, double value)
 
 static void run_command(void)
 {
+    mask_size = 0;
     for (unsigned word = MBOX_STATUS; word < MBOX_WORDS; ++word) {
         mbox_write(word, 0);
     }
@@ -112,7 +118,27 @@ static void run_command(void)
         mbox_write_u64(MBOX_CYCLES + 2 * section,
                        perf_get_section_time((void *)PERF_COUNTER_BASE, section));
     }
+    if (status == LANE_OK) {
+        mask_size = width * height;
+    }
     mbox_write(MBOX_STATUS, status);
+}
+
+static void read_mask_chunk(void)
+{
+    size_t offset = mbox_read(MBOX_MASK_OFFSET);
+    size_t count = offset < mask_size ? mask_size - offset : 0;
+    if (count > MBOX_MASK_CHUNK_BYTES) {
+        count = MBOX_MASK_CHUNK_BYTES;
+    }
+    for (size_t i = 0; i < count; i += 4) {
+        uint32_t word = 0;
+        for (unsigned byte = 0; byte < 4 && i + byte < count; ++byte) {
+            word |= (uint32_t)mask[offset + i + byte] << (8 * byte);
+        }
+        mbox_write(MBOX_MASK_DATA + i / 4, word);
+    }
+    mbox_write(MBOX_MASK_COUNT, count);
 }
 
 int main(void)
@@ -128,13 +154,17 @@ int main(void)
     uint32_t heartbeat = 0;
     while (1) {
         mbox_write(MBOX_HEARTBEAT, ++heartbeat);
-        if (mbox_read(MBOX_COMMAND) == MBOX_COMMAND_RUN) {
+        uint32_t command = mbox_read(MBOX_COMMAND);
+        if (command == MBOX_COMMAND_RUN) {
             IOWR_ALTERA_AVALON_PIO_DATA(LED_PIO_BASE, 0x80);
             run_command();
             uint32_t sequence = mbox_read(MBOX_SEQUENCE) + 1;
             mbox_write(MBOX_SEQUENCE, sequence);
             IOWR_ALTERA_AVALON_PIO_DATA(LED_PIO_BASE, sequence & 0x7F);
             mbox_write(MBOX_COMMAND, 0); // ultimo passo, libera o PC para ler
+        } else if (command == MBOX_COMMAND_READ_MASK) {
+            read_mask_chunk();
+            mbox_write(MBOX_COMMAND, 0);
         }
     }
 }
