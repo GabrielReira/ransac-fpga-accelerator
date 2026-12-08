@@ -7,8 +7,9 @@
 // Cada double ocupa duas palavras com os bits IEEE 754, palavra baixa primeiro
 
 #define MBOX_MAGIC_VALUE 0x5253434EU // "RSCN": Nios pronto para comandos
-#define MBOX_VERSION_VALUE 2U
+#define MBOX_VERSION_VALUE 3U
 #define MBOX_COMMAND_RUN 1U
+#define MBOX_COMMAND_READ_MASK 2U
 #define MBOX_STATUS_RUNNING 0xFFFFFFFFU
 #define MBOX_STATUS_BAD_INPUT 0x100U // dimensoes nulas ou maiores que IMG
 
@@ -47,5 +48,12 @@
 #define MBOX_CYCLES 32    // pares baixo/alto: total e secoes 1..7
 
 #define MBOX_WORDS 48
+
+// Leitura opcional em blocos na área restante da MBOX de 1 KiB.
+// OFFSET e COUNT são bytes. DATA contém até 206 palavras little-endian.
+#define MBOX_MASK_OFFSET 48
+#define MBOX_MASK_COUNT 49
+#define MBOX_MASK_DATA 50
+#define MBOX_MASK_CHUNK_BYTES 824
 
 #endif

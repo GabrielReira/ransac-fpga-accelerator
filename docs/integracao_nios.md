@@ -113,6 +113,9 @@ compilada com a mesma aritmética e parâmetros do programa da placa.
 O resultado esperado é `PASS`; `Consenso` mostra quantos modelos usaram
 hardware e quantos foram reavaliados em software na versão acelerada.
 
+Para exportar a máscara completa via JTAG e compará-la com a referência
+Python, veja o [guia da etapa 8](../python/comparator/README.md).
+
 A referência `double` pode ser compilada no **Developer Command Prompt
 do Visual Studio 2022**, partindo da raiz do repositório:
 

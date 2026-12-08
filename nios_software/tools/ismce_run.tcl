@@ -1,6 +1,8 @@
 # Transporte JTAG da estrutura de teste ISMCE, chamado por tools/ismce_run.py
 # Uso: quartus_stp -t ismce_run.tcl <img_words> <mbox_in> <mbox_out>
 #                  <mbox_words> <magic> <command_word> <timeout_s> [cable]
+#                  [mask_out version_index version status_index offset_index
+#                   count_index data_index chunk_bytes read_mask_command pixels]
 #   img_words: uma palavra hex de 32 bits por linha, a partir do endereco 0
 #              (arquivo vazio: mantem a imagem ja carregada em IMG)
 #   mbox_in:   linhas "<indice> <valor hex>" com as entradas da MBOX
@@ -10,7 +12,8 @@ package require ::quartus::jtag
 package require ::quartus::insystem_memory_edit
 
 lassign $quartus(args) img_file mbox_in_file mbox_out_file mbox_words magic \
-    command_word timeout_s cable
+    command_word timeout_s cable mask_out version_index version status_index \
+    offset_index count_index data_index chunk_bytes read_mask_command pixels
 
 proc fail {message} {
     puts stderr "ERRO: $message"
@@ -73,11 +76,25 @@ proc read_word {index address} {
     return [expr {"0x[lindex [read_words $index $address 1] 0]"}]
 }
 
+proc wait_for_command {mbox deadline} {
+    while {[read_word $mbox 2] != 0} {
+        if {[clock milliseconds] > $deadline} {
+            fail "timeout esperando o Nios liberar a MBOX"
+        }
+        after 100
+    }
+}
+
 begin_memory_edit -hardware_name $cable -device_name $device
 
 if {[read_word $mbox 0] != $magic} {
     fail "Nios nao esta pronto (carregue ransac_ismce.elf com nios/load_nios.sh)"
 }
+if {$mask_out ne "" && [read_word $mbox $version_index] != $version} {
+    fail "a exportacao da mascara requer firmware ISMCE com MBOX versao $version"
+}
+# Uma captura anterior pode ter excedido o timeout com o Nios ainda em execução.
+wait_for_command $mbox [expr {[clock milliseconds] + 1000 * $timeout_s}]
 
 set handle [open $img_file r]
 set img_words [split [string trim [read $handle]] "\n"]
@@ -98,16 +115,33 @@ close $handle
 # Comando por ultimo e sozinho, para o Nios nunca ver entradas pela metade
 write_words $mbox 2 [list [format %08X $command_word]]
 set started [clock milliseconds]
-set deadline [expr {$started + 1000 * $timeout_s}]
-while {[read_word $mbox 2] != 0} {
-    if {[clock milliseconds] > $deadline} {
-        fail "timeout de $timeout_s s esperando o Nios"
-    }
-    after 100
-}
+wait_for_command $mbox [expr {$started + 1000 * $timeout_s}]
 puts "Nios: concluido em ~[expr {[clock milliseconds] - $started}] ms (inclui polling JTAG)"
 
 set handle [open $mbox_out_file w]
 puts $handle [join [read_words $mbox 0 $mbox_words] "\n"]
 close $handle
+
+if {$mask_out ne ""} {
+    if {[read_word $mbox $status_index] != 0} {
+        fail "o pipeline falhou; nenhuma mascara foi exportada"
+    }
+    set handle [open $mask_out w]
+    set deadline [expr {[clock milliseconds] + 1000 * $timeout_s}]
+    for {set offset 0} {$offset < $pixels} {incr offset $chunk_bytes} {
+        if {[clock milliseconds] > $deadline} {
+            fail "timeout lendo a mascara"
+        }
+        write_words $mbox $offset_index [list [format %08X $offset]]
+        write_words $mbox 2 [list [format %08X $read_mask_command]]
+        wait_for_command $mbox $deadline
+        set count [read_word $mbox $count_index]
+        if {$count != min($chunk_bytes, $pixels - $offset)} {
+            fail "tamanho de bloco de mascara invalido no offset $offset"
+        }
+        puts $handle [join [read_words $mbox $data_index [expr {($count + 3) / 4}]] "\n"]
+    }
+    close $handle
+    puts "MBOX: $pixels bytes de mascara lidos"
+}
 end_memory_edit

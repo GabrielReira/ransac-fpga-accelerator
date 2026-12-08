@@ -37,7 +37,7 @@ def fnv1a(data):
 
 def mailbox_layout():
     """Le os #define MBOX_* de nios/mailbox.h, fonte unica do layout"""
-    text = (SW / "nios" / "mailbox.h").read_text()
+    text = (SW / "nios" / "mailbox.h").read_text(encoding="utf-8")
     return {name: int(value.rstrip("U"), 0) for name, value in
             re.findall(r"#define\s+MBOX_(\w+)\s+(0x[0-9A-Fa-f]+U?|\d+U?)", text)}
 
@@ -54,6 +54,16 @@ def words_to_u64(words, index):
 
 def words_to_double(words, index):
     return struct.unpack("<d", struct.pack("<Q", words_to_u64(words, index)))[0]
+
+
+def read_mask_words(path, pixels, expected_hash):
+    words = [int(line, 16) for line in path.read_text().split()]
+    if len(words) != (pixels + 3) // 4 or any(not 0 <= word <= 0xFFFFFFFF for word in words):
+        raise ValueError("Tamanho ou palavra invalida no dump da mascara")
+    mask = struct.pack(f"<{len(words)}I", *words)[:pixels]
+    if fnv1a(mask) != expected_hash:
+        raise ValueError("O hash do dump da mascara diverge do publicado pelo Nios")
+    return mask
 
 
 def find_quartus_stp(explicit):
@@ -107,6 +117,8 @@ def main():
     parser.add_argument("--reference-exe", type=Path,
                         help="lane_detect ja compilado com a mesma aritmetica da placa")
     parser.add_argument("--work", type=Path, default=SW / "build" / "ismce")
+    parser.add_argument("--mask-out", type=Path,
+                        help="Grava a mascara 0/1 lida da placa (requer firmware MBOX v3)")
     args = parser.parse_args()
 
     layout = mailbox_layout()
@@ -135,10 +147,18 @@ def main():
 
     print(f"Nios II: {args.image.name} {args.width}x{args.height}, "
           f"{len(rgb)} bytes, {args.iterations} iteracoes", flush=True)
-    subprocess.run([find_quartus_stp(args.quartus_stp), "-t", str(TOOLS / "ismce_run.tcl"),
-                    str(img_words), str(mbox_in), str(mbox_out), str(layout["WORDS"]),
-                    str(layout["MAGIC_VALUE"]), str(layout["COMMAND_RUN"]),
-                    str(args.timeout), args.cable], check=True)
+    stp_args = [find_quartus_stp(args.quartus_stp), "-t", str(TOOLS / "ismce_run.tcl"),
+                str(img_words), str(mbox_in), str(mbox_out), str(layout["WORDS"]),
+                str(layout["MAGIC_VALUE"]), str(layout["COMMAND_RUN"]),
+                str(args.timeout), args.cable]
+    pixels = args.width * args.height
+    if args.mask_out is not None:
+        mask_words = args.work / "mask_words.txt"
+        mask_words.unlink(missing_ok=True)
+        keys = ("VERSION", "VERSION_VALUE", "STATUS", "MASK_OFFSET", "MASK_COUNT",
+                "MASK_DATA", "MASK_CHUNK_BYTES", "COMMAND_READ_MASK")
+        stp_args.extend([str(mask_words), *(str(layout[key]) for key in keys), str(pixels)])
+    subprocess.run(stp_args, check=True)
     words = [int(line, 16) for line in mbox_out.read_text().split()]
 
     def word(name):
@@ -151,6 +171,15 @@ def main():
         "mse": words_to_double(words, layout["MSE"]), "mask_hash": word("MASK_HASH"),
         "rgb_hash": word("RGB_HASH"),
     }
+    if args.mask_out is not None:
+        try:
+            if nios["rgb_hash"] != fnv1a(rgb):
+                raise ValueError("O RGB processado pela placa diverge do frame local")
+            mask = read_mask_words(mask_words, pixels, nios["mask_hash"])
+            args.mask_out.write_bytes(mask)
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"Erro ao gravar a mascara: {error}\n")
+        print(f"Mascara exportada para {args.mask_out} ({len(mask)} bytes)")
     real = "float" if word("REAL") else "double"
     print(f"Nios: aritmetica {real}, FPU {'sim' if word('FPU') else 'nao'}", flush=True)
     reference = host_reference(rgb_path, args, threshold, args.work / "reference", real)
