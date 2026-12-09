@@ -111,6 +111,21 @@ com um status: zero indica sucesso. Cada bloco espera sua confirmação.
 | 4, PROCESS | vazio | encontrado u8; sete u32: pontos, inliers, modelos HW, modelos SW, hash RGB, hash máscara, hash debug; seis doubles: a, b, c, MSE, y mínimo, y máximo; ciclos u64 |
 | 5, READ_OUTPUT | tipo u8 (0 máscara, 1 debug), offset u32, quantidade u16 até 240 | bytes solicitados |
 
+Os comandos 6 e 7 acrescentam configuracao e perfil ao mesmo protocolo.
+Eles exigem recompilar o firmware atualizado:
+
+- 6, CONFIGURE: pedido `<IdIII` (iteracoes, threshold double, minimo de
+  inliers, seed e espessura); resposta `<BI` (modo compilado 0/1 e clock)
+  seguida dos 24 bytes de parametros confirmados. Invalida o resultado anterior.
+- 7, READ_PROFILE: pedido vazio; resposta `<BI8Q` com modo, clock e oito
+  contadores u64: total, preprocessamento, amostragem, modelo, consenso,
+  refinamento, erro/selecao e renderizacao. Requer um resultado valido.
+
+A selecao sem/com aceleracao e feita carregando o ELF correspondente;
+CONFIGURE altera os parametros do algoritmo. A [demonstracao Python](demonstracao.md)
+faz a carga e a configuracao automaticamente. Os comandos 1 a 5 mantem
+seus formatos. O cliente atualizado configura o firmware antes de enviar a imagem.
+
 A máscara trafega com oito pixels por byte, primeiro pixel no bit menos
 significativo; o último byte recebe zeros no preenchimento. O cliente
 descompacta para 0/1 antes de salvar. Os hashes são FNV-1a de 32 bits sobre
@@ -131,3 +146,15 @@ python nios_software/tests/test_uart_image.py
 
 A integridade da transferência não substitui a comparação com o algoritmo
 Python de referência, prevista para a etapa 8.
+
+## LEDs durante o processamento
+
+Os oito LEDs verdes controlados pelo Nios II (LEDG0 a LEDG7) ficam
+acesos durante o processamento e apagados quando o programa aguarda
+ou termina a execucao. Eles tambem apagam se o processamento retornar
+um erro; o erro e informado no terminal. A recepcao e o envio dos dados
+ficam fora dessa indicacao. As escritas nos LEDs ficam fora da medicao
+de desempenho.
+
+O LEDG8 continua indicando que o clock esta estabilizado, pois e ligado
+diretamente a PLL no Verilog. Nao e um indicador de processamento.

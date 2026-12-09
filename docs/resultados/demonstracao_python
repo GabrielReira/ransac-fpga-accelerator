@@ -1,0 +1,50 @@
+Demonstracao Python por configuracao - conferencia na placa
+
+Aplicacao: python/demonstracao.py e python/demonstracao.json.
+Firmware: nios_software/nios/uart_image.c, compilado em duas versoes.
+Mesmo .sof, Nios II/e a 50 MHz, sem FPU, double, 320x180, UART COM3 9600 baud.
+SolidWhiteCurve; 1000 tentativas; threshold 1; minimo de 50 inliers;
+seed 42; espessura 3. Uma execucao de cada modo, com a mudanca de um
+unico campo no JSON: aceleracao false/true.
+
+A aplicacao carregou e verificou o ELF pelo USB-Blaster, aguardou a
+inicializacao do firmware, confirmou os parametros pela UART, enviou
+RGB e recebeu mascara, modelo e perfil. A comparacao automatica
+confirmou entrada, parametros, clock, executaveis, modelos e mascaras.
+
+Secao                       Sem acelerador (s)   Com acelerador (s)
+Total                             197.58956864          84.14371412
+Pre-processamento                   1.63719132           1.63677258
+Amostragem                          0.32397148           0.32162688
+Modelo                             20.93924682          20.93225648
+Consenso                          133.04981094          19.49344230
+Refinamento                        28.67602206          28.66325752
+Erro/selecao                       11.70323320          11.72034722
+Renderizacao                        1.25054766           1.26629086
+
+Ciclos totais sem acelerador: 9879478432.
+Ciclos totais com acelerador: 4207185706.
+Ganho calculado pelos ciclos: 2.34823921x.
+Pontos: 114; inliers: 69, nos dois modos.
+Hash RGB: 0x5042fbc0; hash mascara: 0xeae21610.
+Sem acelerador: 0 modelos no hardware, 982 em software.
+Com acelerador: 885 modelos no hardware, 97 em software.
+Os tempos excluem carga do programa, UART, hashes e escritas nos LEDs.
+
+Uma segunda conferencia do protocolo utilizou RGB sintetico 64x128,
+10 tentativas, threshold 0,5, minimo de 3 inliers, seed 7 e espessura 1.
+O resultado teve 58 pontos/inliers, 10 modelos no hardware e uma mascara
+com 58 pixels, na coluna esperada. Isso verificou a aplicacao dos
+parametros em tempo de execucao, alem do eco da configuracao.
+Perfil fora de ordem, zero iteracoes e threshold infinito foram rejeitados.
+A configuracao padrao foi restaurada ao final.
+
+Os 8 testes da aplicacao, 4 do protocolo de perfil, 5 do transporte UART
+e 7 do comparador passaram. As duas versoes do firmware compilaram com
+-O2 -Wall -Wextra -Werror. O novo alvo APP=uart do build Linux passou na
+checagem de sintaxe; a compilacao e os testes fisicos foram no Windows.
+
+Esta conferencia usa um caso real em cada modo, e nao substitui as
+36 medicoes da etapa 6 ou a comparacao das seis imagens da etapa 8.
+Resultados brutos: nios_software/results/demonstracao/, ignorados pelo Git.
+Uso e configuracao: docs/demonstracao.md.

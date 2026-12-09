@@ -4,6 +4,7 @@
 #                       referencia do computador com os mesmos parametros
 #   APP=shell:          terminal de comandos pela JTAG UART (shell_main.c), com as
 #                       mesmas imagens embutidas e a referencia do computador
+#   APP=uart:           RGB pela UART, parametros e perfil para demonstracao.py
 #   APP=ismce:          estrutura de teste do In-System Memory Content Editor (ismce_main.c)
 #                       Imagem e parametros chegam por tools/ismce_run.py, que
 #                       assume o papel de IMAGE/WIDTH/HEIGHT/BENCH_*
@@ -54,8 +55,8 @@ case "$work" in
 esac
 [[ -f "$sopcinfo" ]] || { echo "sopcinfo nao encontrado: $sopcinfo (rode build_hw.sh)" >&2; exit 1; }
 case "$app" in
-    bench|ismce|shell) ;;
-    *) echo "APP deve ser bench, ismce ou shell: $app" >&2; exit 1 ;;
+    bench|ismce|shell|uart) ;;
+    *) echo "APP deve ser bench, ismce, shell ou uart: $app" >&2; exit 1 ;;
 esac
 case "$real" in
     double) real_flags="" ;;
@@ -74,6 +75,11 @@ case "$bench_set" in
 esac
 
 out="$repo/nios_software/build/nios"
+if [[ "$app" == uart ]]; then
+    mode=sem-acelerador
+    [[ "$accel" == 1 ]] && mode=com-acelerador
+    out+="/demonstracao/$mode"
+fi
 rm -rf "$work"
 mkdir -p "$work" "$out"
 cp -r "$sw_dir/src" "$sw_dir/include" "$sw_dir/nios" "$work/"
@@ -82,6 +88,10 @@ cp "$sopcinfo" "$work/system.sopcinfo"
 core_sources="src/preprocess.c src/poly.c src/ransac.c src/render.c src/lane.c"
 if [[ "$app" == ismce ]]; then
     sources="$core_sources nios/ismce_main.c"
+    defines="-DLANE_PROFILE -DBENCH_FPU=$fpu"
+elif [[ "$app" == uart ]]; then
+    [[ "$real" == double ]] || { echo "APP=uart usa REAL=double" >&2; exit 1; }
+    sources="$core_sources nios/entry.c nios/uart_image.c"
     defines="-DLANE_PROFILE -DBENCH_FPU=$fpu"
 else
     # O buffer do entry.c cobre o maior tamanho; cada frame leva o proprio tamanho no PPM
@@ -136,6 +146,7 @@ if [[ "$accel" == 1 ]]; then
     defines+=" -DLANE_CONSENSUS_ACCEL"
 fi
 elf="ransac_$app.elf"
+if [[ "$app" == uart ]]; then elf=uart_image.elf; fi
 
 # O Makefile gerado so compila fontes dentro do diretorio da aplicacao, por
 # isso o proprio $work e a aplicacao (src/, include/, nios/) e o BSP fica em bsp/
@@ -155,6 +166,7 @@ nios2-elf-size "$elf"
 
 cp "$elf" "$out/"
 case "$app" in
+    uart) echo "ELF: $out/$elf  (use python/demonstracao.py)" ;;
     ismce) echo "ELF: $out/$elf  (carregue com nios/load_nios.sh e rode tools/ismce_run.py)" ;;
     shell) echo "ELF: $out/$elf (${#entries[@]} frame(s), $real, FPU=$fpu; abra com nios/run_shell.sh)" ;;
     *) echo "ELF: $out/$elf (${#entries[@]} frame(s), $real, FPU=$fpu)"

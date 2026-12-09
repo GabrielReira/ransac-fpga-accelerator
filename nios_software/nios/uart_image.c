@@ -1,19 +1,23 @@
 #include <stdint.h>
 #include <string.h>
+#include <limits.h>
+#include <math.h>
 #include "system.h"
 #include "io.h"
 #include "altera_avalon_uart_regs.h"
 #include "altera_avalon_performance_counter.h"
+#include "altera_avalon_pio_regs.h"
 #include "sys/alt_alarm.h"
 #include "entry.h"
 #include "fnv1a.h"
 #include "consensus_accel.h"
+#include "lane_profile.h"
 
 #if !defined(UART_SERIAL_0_BASE) || !defined(CONSENSUS_0_BASE) || !defined(PERF_COUNTER_BASE)
 #error "Use o BSP de nios_consensus_accel com UART, acelerador e contador."
 #endif
-#if !defined(LANE_CONSENSUS_ACCEL) || defined(LANE_REAL_FLOAT)
-#error "Compile este firmware com LANE_CONSENSUS_ACCEL e precisao double."
+#if !defined(LANE_PROFILE) || defined(LANE_REAL_FLOAT)
+#error "Compile este firmware com LANE_PROFILE e precisao double."
 #endif
 _Static_assert(sizeof(double) == 8, "O protocolo usa double IEEE 754 de 64 bits");
 
@@ -22,7 +26,7 @@ _Static_assert(sizeof(double) == 8, "O protocolo usa double IEEE 754 de 64 bits"
  * payload e CRC16-CCITT-FALSE (cabecalho + payload), little-endian.
  */
 enum { MAX_PAYLOAD = 256, CHUNK = 240, HEADER = 5,
-       HELLO = 1, BEGIN_IMAGE, IMAGE_DATA, PROCESS, READ_OUTPUT };
+       HELLO = 1, BEGIN_IMAGE, IMAGE_DATA, PROCESS, READ_OUTPUT, CONFIGURE, READ_PROFILE };
 enum { OK = 0, BAD_CRC, BAD_COMMAND, BAD_LENGTH, BAD_STATE, BAD_RANGE,
        PROCESS_ERROR, BAD_HASH, BAD_HARDWARE };
 static uint8_t frame[HEADER + MAX_PAYLOAD + 2];
@@ -30,6 +34,12 @@ static uint8_t reply[MAX_PAYLOAD];
 static uint16_t width, height;
 static uint32_t received, rgb_size, expected_hash;
 static int uploading, result_valid;
+static uint64_t last_cycles[LANE_SECTION_COUNT + 1];
+#ifdef LANE_CONSENSUS_ACCEL
+enum { ACCEL_ENABLED = 1 };
+#else
+enum { ACCEL_ENABLED = 0 };
+#endif
 
 static uint16_t u16(const uint8_t *p)
 {
@@ -101,6 +111,23 @@ static void process_command(void)
         put16(reply + 7, LANE_IMAGE_HEIGHT);
         put16(reply + 9, CHUNK); reply[11] = sizeof(double); out = 12;
         break;
+    case CONFIGURE: {
+        if (size != 24) { status = BAD_LENGTH; break; }
+        double threshold;
+        memcpy(&threshold, p + 4, sizeof(threshold));
+        double squared = threshold * threshold;
+        if (!u32(p) || !isfinite(threshold) || threshold <= 0 ||
+            !isfinite(squared) || squared == 0 || u32(p + 12) < 3 ||
+            u32(p + 12) > LANE_MAX_POINTS || !u32(p + 20) ||
+            u32(p + 20) > INT_MAX) { status = BAD_RANGE; break; }
+        nios_lane_config.ransac = (RansacConfig){u32(p), threshold, u32(p + 12), u32(p + 16)};
+        nios_lane_config.thickness = u32(p + 20);
+        uploading = result_valid = 0; received = 0;
+        reply[0] = ACCEL_ENABLED;
+        put32(reply + 1, ALT_CPU_FREQ);
+        memcpy(reply + 5, p, 24); out = 29;
+        break;
+    }
     case BEGIN_IMAGE:
         if (size != 8) { status = BAD_LENGTH; break; }
         if (!u16(p) || !u16(p + 2) || u16(p) > LANE_IMAGE_WIDTH ||
@@ -125,16 +152,26 @@ static void process_command(void)
         if (fnv1a(nios_rgb, rgb_size) != expected_hash) { status = BAD_HASH; break; }
         uploading = 0; result_valid = 0;
         PERF_RESET(PERF_COUNTER_BASE);
+        IOWR_ALTERA_AVALON_PIO_DATA(LED_PIO_BASE, 0xff);
         PERF_START_MEASURING(PERF_COUNTER_BASE);
         LaneStatus lane_status = nios_process_rgb_size(width, height);
         PERF_STOP_MEASURING(PERF_COUNTER_BASE);
-        uint64_t cycles = perf_get_total_time((void *)PERF_COUNTER_BASE);
+        IOWR_ALTERA_AVALON_PIO_DATA(LED_PIO_BASE, 0);
+        last_cycles[0] = perf_get_total_time((void *)PERF_COUNTER_BASE);
+        for (unsigned i = 1; i <= LANE_SECTION_COUNT; ++i)
+            last_cycles[i] = perf_get_section_time((void *)PERF_COUNTER_BASE, i);
+        uint64_t cycles = last_cycles[0];
         if (lane_status != LANE_OK) {
             status = PROCESS_ERROR; put32(reply, lane_status); out = 4; break;
         }
         ConsensusAccelStats stats = {0, 0};
+#ifdef LANE_CONSENSUS_ACCEL
         if (nios_point_count >= nios_lane_config.ransac.min_inliers)
             stats = consensus_accel_stats();
+#else
+        stats.software_models = perf_get_num_starts((void *)PERF_COUNTER_BASE,
+                                                   LANE_SECTION_CONSENSUS);
+#endif
         reply[0] = nios_lane_result.found;
         const uint32_t values[] = {(uint32_t)nios_point_count,
             (uint32_t)nios_lane_result.inlier_count, (uint32_t)stats.hardware_models,
@@ -172,6 +209,17 @@ static void process_command(void)
         out = count;
         break;
     }
+    case READ_PROFILE:
+        if (size != 0) { status = BAD_LENGTH; break; }
+        if (!result_valid) { status = BAD_STATE; break; }
+        reply[0] = ACCEL_ENABLED;
+        put32(reply + 1, ALT_CPU_FREQ);
+        for (unsigned i = 0; i <= LANE_SECTION_COUNT; ++i) {
+            put32(reply + 5 + 8 * i, (uint32_t)last_cycles[i]);
+            put32(reply + 9 + 8 * i, (uint32_t)(last_cycles[i] >> 32));
+        }
+        out = 5 + 8 * (LANE_SECTION_COUNT + 1);
+        break;
     default: status = BAD_COMMAND; break;
     }
     respond(status, out);
@@ -184,6 +232,7 @@ int main(void)
     const uint32_t errors = ALTERA_AVALON_UART_STATUS_PE_MSK |
         ALTERA_AVALON_UART_STATUS_FE_MSK | ALTERA_AVALON_UART_STATUS_BRK_MSK |
         ALTERA_AVALON_UART_STATUS_ROE_MSK | ALTERA_AVALON_UART_STATUS_TOE_MSK;
+    IOWR_ALTERA_AVALON_PIO_DATA(LED_PIO_BASE, 0);
     IOWR_ALTERA_AVALON_UART_CONTROL(UART_SERIAL_0_BASE, 0);
     IOWR_ALTERA_AVALON_UART_STATUS(UART_SERIAL_0_BASE, 0);
     for (;;) {

@@ -1,0 +1,15 @@
+{
+  "imagem": "solidWhiteCurve",
+  "aceleracao": false,
+  "porta": "COM3",
+  "largura": 320,
+  "altura": 180,
+  "iteracoes": 1000,
+  "threshold": 1.0,
+  "min_inliers": 50,
+  "seed": 42,
+  "espessura": 3,
+  "debug": false,
+  "timeout": 900,
+  "quartus": "D:/intelFPGA_lite/20.1/quartus"
+}

@@ -21,7 +21,7 @@ Estrutura definida para realização do projeto:
 - [x] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
 - [x] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
 - [x] **7. Comunicação UART** — envio de imagens pelo Python, processamento no Nios II com o acelerador e retorno dos resultados pela serial. [Instruções de uso](docs/etapa7_uart.md) e [resultados dos testes](docs/resultados/etapa7_uart).
-- [ ] **8. Algoritmo comparador (Python)** — validação final comparando as imagens produzidas pelo algoritmo Python de referência com as imagens obtidas da implementação completa em FPGA
+- [x] **8. Algoritmo comparador (Python)** — comparação das máscaras e curvas da referência Python com os resultados recebidos da FPGA nas seis imagens. [Instruções de uso](docs/etapa8_comparador.md) e [resultados dos testes](docs/resultados/etapa8_comparacao). Para executar na placa e comparar o desempenho sem e com aceleração, use `python python/demonstracao.py`, conforme o [guia da demonstração](docs/demonstracao.md).
 
 Situação dos itens **5 e 6**: acelerador de consenso em Verilog integrado à aplicação C no Nios II, com interface Avalon-MM e SDRAM. O C recalcula em software os modelos com decisões incertas. O hardware foi compilado para 50 MHz e os testbenches passaram nos seis conjuntos de vetores de imagem.
 

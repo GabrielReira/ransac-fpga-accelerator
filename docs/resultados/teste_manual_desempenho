@@ -1,0 +1,42 @@
+Teste manual de desempenho — conferência do terminal
+
+Registro historico da interface interativa anterior da etapa 8.
+Essa interface foi substituida por python/demonstracao.py; as medidas
+foram preservadas como conferencia anterior.
+Placa DE2-115; mesmo hardware integrado, Nios II/e a 50 MHz, sem FPU.
+Seis imagens embutidas em cada ELF; caso executado: solidWhiteCurve, 320x180.
+Double, 1000 tentativas, threshold 1 px, minimo de 50 inliers, seed 42,
+espessura 3. Uma execucao por versao, iniciada pelo comando run 0.
+
+Resultado funcional
+- Ambas as versoes: status=0, found=1, 114 pontos e 69 inliers.
+- Modelo e MSE impressos coincidiram.
+- Hash RGB: 0x5042fbc0 nas duas versoes.
+- Hash mascara: 0xeae21610 nas duas versoes.
+- Referencia C: PASS nas duas versoes.
+- Versao acelerada: 885 modelos no hardware e 97 em software.
+
+Medidas do contador interno
+                         Sem acelerador       Com acelerador
+Ciclos totais                9884118966           4207946875
+Tempo total (s)            197.68237932          84.15893750
+Ciclos consenso              6656143162            974803368
+Tempo consenso (s)         133.12286324          19.49606736
+
+Ganho total: 2.348917x.
+Ganho na secao de consenso: 6.828191x.
+A copia do RGB, os hashes e a impressao ficam fora da medicao.
+A carga dos pontos e o caminho em software da versao acelerada estao
+incluidos no tempo total. O ganho foi calculado pelos ciclos, sem usar
+os valores arredondados impressos em segundos.
+
+Foram conferidos list, show, run 0, profile e quit no terminal interativo.
+As duas compilacoes passaram com -O2 -Wall -Wextra -Werror. A opcao
+APP=shell do build Linux foi ajustada para o novo nome da fonte e a
+sintaxe do arquivo foi conferida com bash -n.
+
+Este registro confere o funcionamento do teste manual em uma imagem.
+As 36 medicoes da etapa 6 continuam em docs/resultados/etapa6_desempenho.
+A comparacao com o Python permanece no registro da etapa 8.
+O prototipo interativo e seus executaveis foram retirados apos a
+validacao da demonstracao Python. O guia atual e docs/demonstracao.md.

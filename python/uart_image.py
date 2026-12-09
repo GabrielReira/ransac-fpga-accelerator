@@ -13,6 +13,9 @@ import serial
 HEADER = struct.Struct("<BHH")
 METADATA = struct.Struct("<B7I6dQ")
 HELLO, BEGIN_IMAGE, IMAGE_DATA, PROCESS, READ_OUTPUT = range(1, 6)
+CONFIGURE, READ_PROFILE = 6, 7
+PARAMETERS = struct.Struct("<IdIII")
+PROFILE = struct.Struct("<BI8Q")
 ERRORS = {1: "CRC invalido", 2: "comando invalido", 3: "tamanho invalido",
           4: "imagem incompleta ou operacao fora de ordem", 5: "valor fora dos limites",
           6: "falha no processamento C", 7: "hash do RGB divergente",
@@ -87,7 +90,28 @@ class ImageClient:
         self.chunk = chunk
         return width, height
 
-    def upload(self, rgb, width, height):
+    def configure(self, iterations=1000, threshold=1.0, min_inliers=50, seed=42, thickness=3):
+        packed = PARAMETERS.pack(iterations, threshold, min_inliers, seed, thickness)
+        data = self.request(CONFIGURE, packed)
+        if len(data) != 29 or data[0] not in (0, 1) or data[5:] != packed:
+            raise RuntimeError("Configuracao nao confirmada pelo firmware")
+        clock, = struct.unpack("<I", data[1:5])
+        if not clock:
+            raise RuntimeError("Clock do firmware invalido")
+        return {"acceleration": bool(data[0]), "cpu_hz": clock, "iterations": iterations,
+                "threshold": threshold, "min_inliers": min_inliers, "seed": seed,
+                "thickness": thickness, "precision": "double"}
+
+    def profile(self):
+        data = self.request(READ_PROFILE)
+        if len(data) != PROFILE.size:
+            raise RuntimeError("Perfil incompleto")
+        mode, clock, *cycles = PROFILE.unpack(data)
+        if mode not in (0, 1) or not clock or any(c > cycles[0] for c in cycles[1:]):
+            raise RuntimeError("Perfil invalido")
+        return {"acceleration": bool(mode), "cpu_hz": clock, "cycles": cycles}
+
+    def upload(self, rgb, width, height, progress_callback=None):
         answer = self.request(BEGIN_IMAGE, struct.pack("<HHI", width, height, fnv1a(rgb)))
         if answer != struct.pack("<I", len(rgb)):
             raise RuntimeError("Tamanho RGB nao confirmado pelo Nios II")
@@ -100,7 +124,10 @@ class ImageClient:
                 raise RuntimeError("Posicao RGB nao confirmada pelo Nios II")
             progress = end * 10 // len(rgb)
             if progress != last_progress:
-                print(f"RGB enviado: {end * 100 // len(rgb)}%", flush=True)
+                if progress_callback is None:
+                    print(f"RGB enviado: {end * 100 // len(rgb)}%", flush=True)
+                else:
+                    progress_callback(end * 100 // len(rgb))
                 last_progress = progress
 
     def download(self, kind, size):
@@ -164,13 +191,16 @@ def main():
         port.reset_input_buffer()
         client = ImageClient(port)
         max_width, max_height = client.hello()
+        config = client.configure()
         if args.width > max_width or args.height > max_height:
             raise ValueError(f"Firmware limitado a {max_width}x{max_height}")
         print(f"Nios II identificado. RGB: {args.width}x{args.height}, {len(rgb)} bytes.")
         print(f"Envio a {args.baud} baud: pelo menos {len(rgb) * 10 / args.baud:.0f} s; aguarde.", flush=True)
         client.upload(rgb, args.width, args.height)
-        print("Processando no Nios II com o acelerador...", flush=True)
+        print("Processando no Nios II...", flush=True)
         result = metadata(client.request(PROCESS, timeout=args.timeout), args.width, args.height)
+        result.update(config)
+        result["processing_seconds"] = result["processing_cycles"] / config["cpu_hz"]
         if result["input_hash"] != fnv1a(rgb):
             raise RuntimeError("Hash do RGB processado divergente")
         pixels = args.width * args.height
