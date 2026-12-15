@@ -1,0 +1,62 @@
+Etapa 6 — Timing externo da SDRAM
+
+Projeto integrado consensus_core, revisao nios_accel; Quartus 20.1.1.
+Clock de sistema 50 MHz; PLL da SDRAM a 50 MHz, fase -3 ns; CAS=3.
+
+Restricoes
+- Clock encaminhado criado no pino DRAM_CLK, incluindo o trajeto de saida.
+- Referencia: ISSI IS42/45S16320B, tabela AC, pagina 17, velocidade -7:
+  https://www.issi.com/WW/pdf/42S16320B-86400B.pdf
+  tAC max=5,4 ns; tOH min=2,7 ns; setup=1,5 ns; hold=0,8 ns.
+- Setup e hold recebem 0,1 ns adicional conforme a nota de transicao do
+  datasheet, considerando transicao de clock ate 1,2 ns.
+- Orcamento de propagacao PCB: 0..1 ns por trajeto de clock/dados.
+  Trata-se de uma hipotese de projeto, nao de medicao das trilhas.
+- Atrasos aplicados: entrada min=2,7 ns, max=7,4 ns;
+  saida min=-1,9 ns, max=2,6 ns.
+- Cargas externas de projeto: 15 pF no clock e sinais compartilhados pelos
+  dois chips; 10 pF por DQ/DQM. Incluem margem para a placa; nao sao medicoes.
+  OUTPUT_PIN_LOAD foi atribuido individualmente aos 57 pinos. O Quartus
+  aceita a atribuicao legada e emite aviso recomendando Board Model Far C.
+
+Janela de leitura
+O controlador gerado desloca rd_strobe por tres ciclos e registra rd_valid[2]
+em za_valid. O dado util e capturado no ciclo seguinte ao primeiro flanco
+apos a transicao externa. A restricao de setup=2 fica limitada aos caminhos
+dos 32 pinos DQ para os 32 registros za_data: relacao setup de 23 ns.
+Nao foi acrescentada compensacao de hold; a relacao de hold de 3 ns e mantida.
+A captura foi auditada em simulacao do controlador gerado, com 64 palavras
+distintas, pedidos consecutivos e modelo funcional CAS=3: PASS.
+
+Folgas minimas da interface SDRAM, em ns
+Modelo  Canto   Leitura setup Leitura hold Escrita setup Escrita hold
+slow    85 C       10.812        3.052        10.604        3.597
+slow     0 C       11.328        2.633        11.108        3.256
+fast     0 C       12.501        1.445        12.288        2.392
+
+Resultado: nenhuma violacao de setup/hold da SDRAM nos tres cantos.
+As demais verificacoes do resumo de timing tambem tiveram folgas positivas.
+Os pinos funcionais da SDRAM deixaram de aparecer como nao restringidos.
+O relatorio global ainda lista TDI, TMS e TDO reservados ao JTAG, cujos tempos
+externos de cabo/depurador nao fazem parte desta analise de SDRAM.
+Conclusao valida para os componentes e orcamentos acima.
+
+Revalidacao na placa
+O novo .sof foi programado e o ELF acelerado foi carregado/verificado.
+solidWhiteCurve, RGB 320x180, double, 1000 tentativas: PASS.
+114 pontos; 69 inliers; hash da mascara 0xeae21610;
+885 modelos aceitos do hardware e 97 recalculados em software.
+O modelo, o MSE e os resultados funcionais coincidiram com a referencia C.
+
+Rastreabilidade
+As 36 medicoes do arquivo etapa6_desempenho foram feitas com o .sof anterior
+a esta revisao de restricoes. O RTL, o clock, a fase e o programa C permanecem
+os mesmos; os resultados de desempenho registrados sao os efetivamente medidos.
+SHA256 do .sof das medicoes: 4e08315b117e69466a8a0cdc2e99ad1e039ed2f1a3319ac56fdd397c8c1cb1e0
+SHA256 do .sof com timing:   b3e1a78a9cd55708d6dbd492eedc4222e52b235cf4ae3c44ec3c28be882fb315
+
+Reproduzir a analise padrao, na pasta quartus/RANSAC_acelerado:
+quartus_sta consensus_core -c nios_accel --multicorner=on --do_report_timing
+Relatorios da compilacao: output_files/nios_accel/nios_accel.sta.rpt e .sta.summary.
+Os relatorios detalhados usados nesta auditoria foram gerados localmente.
+As restricoes compartilhadas ficam em quartus/RANSAC_NIOS/sdram_de2_115.sdc.

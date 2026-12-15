@@ -16,12 +16,20 @@ Estrutura definida para realização do projeto:
 
 - [x] **1. Aplicação em Python** — implementação de referência do RANSAC para validar o algoritmo
 - [x] **2. Profiling em Python** — identificar os gargalos computacionais
-- [x] **3. Python para C** — entrada RGB, buffers estáticos e aplicação para o Nios II; validação com o BSP e na placa pendente
-- [ ] **4. Validação do C no Nios II** — leitura de memória via _In-System Memory Content Editor_ (Quartus); usa-se uma imagem reduzida para caber nas memórias internas da FPGA
-- [ ] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
-- [ ] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
-- [ ] **7. Comunicação UART** — integração entre o host Python e o sistema embarcado (Nios II + Verilog) via Platform Designer
-- [ ] **8. Algoritmo comparador (Python)** — validação final comparando as imagens produzidas pelo algoritmo Python de referência com as imagens obtidas da implementação completa em FPGA
+- [x] **3. Python para C** — entrada RGB, buffers estáticos e aplicação para o Nios II
+- [x] **4. Validação do C no Nios II** — execução na placa via _In-System Memory Content Editor_ (Quartus), com imagens reduzidas e buffers de processamento na SDRAM
+- [x] **5. Acelerador em Verilog** — implementação do gargalo identificado, integrado ao sistema via Platform Designer (Nios II + módulo acelerador)
+- [x] **6. Revalidação + medição de desempenho** — repete a validação do passo 4 na versão acelerada e mede o ganho obtido
+- [x] **7. Comunicação UART** — envio de imagens pelo Python, processamento no Nios II com o acelerador e retorno dos resultados pela serial. [Instruções de uso](docs/etapa7_uart.md) e [resultados dos testes](docs/resultados/etapa7_uart).
+- [x] **8. Algoritmo comparador (Python)** — comparação das máscaras e curvas da referência Python com os resultados recebidos da FPGA nas seis imagens. [Instruções de uso](docs/etapa8_comparador.md) e [resultados dos testes](docs/resultados/etapa8_comparacao). Para executar na placa e comparar o desempenho sem e com aceleração, use `python python/demonstracao.py`, conforme o [guia da demonstração](docs/demonstracao.md).
+
+Situação dos itens **5 e 6**: acelerador de consenso em Verilog integrado à aplicação C no Nios II, com interface Avalon-MM e SDRAM. O C recalcula em software os modelos com decisões incertas. O hardware foi compilado para 50 MHz e os testbenches passaram nos seis conjuntos de vetores de imagem.
+
+As versões sem e com aceleração foram validadas na DE2-115 com seis imagens reduzidas para 320×180, em `double`, com 1.000 tentativas e três execuções por versão. Os 36 testes passaram. Os registros estão em [validação da integração](docs/resultados/integracao_nios_2026-12-06.txt) e [desempenho da etapa 6](docs/resultados/etapa6_desempenho).
+
+As restrições externas da SDRAM foram verificadas nos três cantos de timing, conforme os orçamentos descritos no [registro de timing da SDRAM](docs/resultados/etapa6_timing_sdram). O teste na placa também passou após a recompilação.
+
+Veja [como compilar e validar a integração](docs/integracao_nios.md).
 
 ## Estrutura do repositório
 
@@ -43,7 +51,7 @@ Estrutura definida para realização do projeto:
 │   └── tb/
 ├── quartus/               # Projetos Quartus / Platform Designer
 │   ├── RANSAC_NIOS/       # P1 — versão somente-software
-│   └── RANSAC_Acelerado/  # P2 — versão híbrida hardware/software
+│   └── RANSAC_acelerado/  # P2 — versão híbrida hardware/software
 ├── docs/                  # Relatório, imagens de teste, resultados e gráficos
 └── README.md
 ```
@@ -68,6 +76,43 @@ nios_software/build/lane_detect nios_software/results/solidWhiteCurve.rgb 960 54
 ```
 
 O teste host grava a matriz (`_mask.bin`, um byte `0/1` por pixel), a imagem de debug (`_debug.ppm`, sem compressão) e os metadados (`_model.json`). A espessura é configurável; o modelo continua sendo uma única parábola entre a menor e a maior altura dos inliers. Os scripts Python são ferramentas do computador, usando o OpenCV já empregado pela referência, e não são executados no Nios II.
+
+## Compilar o projeto no Quartus
+
+A plataforma somente-software da branch `feat/nios-integration` usa Nios II,
+SDRAM e ferramentas de validação pelo In-System Memory Content Editor.
+Os comandos de geração e compilação estão em
+[quartus/RANSAC_NIOS/README.md](quartus/RANSAC_NIOS/README.md).
+A versão acelerada está descrita abaixo.
+
+## Item 5: Acelerador em Verilog
+
+O projeto está em `quartus/RANSAC_acelerado/consensus_core.qpf`, com a revisão `nios_accel` e o módulo principal `de2_115_accel_top`.
+
+Para compilar no Quartus Prime Lite 20.1.1:
+
+1. Abra o projeto e selecione a revisão `nios_accel`.
+2. No Platform Designer, abra `nios_consensus_accel.qsys` e execute **Generate HDL**, selecionando Verilog para síntese.
+3. Volte ao Quartus e execute **Processing → Start Compilation**.
+
+Os comandos de geração do sistema, compilação do BSP/programa C e carga
+na placa estão em [docs/integracao_nios.md](docs/integracao_nios.md).
+
+O resultado é gerado em `quartus/RANSAC_acelerado/output_files/nios_accel/nios_accel.sof`. Repita a geração do HDL após modificar o Verilog.
+
+Para executar os testbenches, partindo da raiz do repositório no Transcript do ModelSim:
+
+```tcl
+catch {quit -sim}
+cd quartus/RANSAC_acelerado
+do ../../verilog/tb/run_tests.do
+```
+
+Resultado esperado: 12 simulações concluídas, sem falhas.
+
+A ponte de teste utiliza `nios_software/nios/uart_bridge.c` e `python/uart_consensus.py` para enviar pontos e modelos pela UART.
+A configuração é 9600 baud, 8N1, com RX em AB22 e TX em AC15, utilizando adaptador USB–TTL com níveis lógicos de 3,3 V e GND comum.
+A ponte foi validada na placa com os seis conjuntos de vetores, sem divergências. Veja o [registro dos resultados](docs/resultados/etapa5_uart_2026-12-06.txt).
 
 Veja [nios_software/README.md](nios_software/README.md) para a organização dos módulos, parâmetros, testes e uso dos buffers no Nios II.
 

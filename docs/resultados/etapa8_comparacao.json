@@ -1,0 +1,482 @@
+{
+  "reference": "python/ransac.py, sem alterar sorteio ou ajuste",
+  "python_version": "3.10.9",
+  "numpy_version": "2.2.6",
+  "opencv_version": "5.0.0",
+  "images": [
+    {
+      "image": "solidWhiteCurve.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "f789c3b40646601e61aaee5571b50d1d2615424577c6428b5d085d9ec1986ac3",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 114,
+        "inliers": 69,
+        "poly": {
+          "a": -0.0002878525125138482,
+          "b": 1.852179723285774,
+          "c": -27.203000980315718
+        },
+        "mse": 0.051480779379760436,
+        "y_min": 109.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 114,
+        "inliers": 69,
+        "poly": {
+          "a": -0.0002878525125186234,
+          "b": 1.852179723285756,
+          "c": -27.203000980314656
+        },
+        "mse": 0.05148077937976106,
+        "y_min": 109.0,
+        "y_max": 179.0,
+        "hardware_models": 885,
+        "software_models": 97,
+        "input_hash": 1346567104,
+        "mask_hash": 3940685328,
+        "debug_hash": 75619256,
+        "processing_cycles": 4205853753,
+        "processing_seconds": 84.11707506,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": 0,
+      "inlier_count_difference": 0,
+      "original_mask": {
+        "python_pixels": 667,
+        "fpga_pixels": 213,
+        "differing_pixels": 454,
+        "iou": 0.3193403298350825,
+        "dice": 0.48409090909090907
+      },
+      "horizontal_mask": {
+        "python_pixels": 213,
+        "fpga_pixels": 213,
+        "differing_pixels": 0,
+        "iou": 1.0,
+        "dice": 1.0
+      },
+      "curve": {
+        "common_rows": 71,
+        "vertical_iou": 1.0,
+        "mean_error_px": 1.025383221210984e-10,
+        "max_error_px": 1.5512569007114507e-10,
+        "rmse_px": 1.0645190086890003e-10
+      }
+    },
+    {
+      "image": "solidWhiteRight.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "205beaa560933d14202ce3f17d8dd6d9eb430ee90154eb8008cea4a0b91b88fe",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 115,
+        "inliers": 71,
+        "poly": {
+          "a": -3.20066118310831e-05,
+          "b": 1.5715418478710308,
+          "c": 0.08637339222915388
+        },
+        "mse": 0.049178570431329095,
+        "y_min": 109.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 115,
+        "inliers": 71,
+        "poly": {
+          "a": -3.200661183692441e-05,
+          "b": 1.571541847871006,
+          "c": 0.08637339223089058
+        },
+        "mse": 0.04917857043133021,
+        "y_min": 109.0,
+        "y_max": 179.0,
+        "hardware_models": 891,
+        "software_models": 77,
+        "input_hash": 2935478135,
+        "mask_hash": 1913187136,
+        "debug_hash": 476211098,
+        "processing_cycles": 4235146937,
+        "processing_seconds": 84.70293874,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": 0,
+      "inlier_count_difference": 0,
+      "original_mask": {
+        "python_pixels": 567,
+        "fpga_pixels": 213,
+        "differing_pixels": 354,
+        "iou": 0.37566137566137564,
+        "dice": 0.5461538461538461
+      },
+      "horizontal_mask": {
+        "python_pixels": 213,
+        "fpga_pixels": 213,
+        "differing_pixels": 0,
+        "iou": 1.0,
+        "dice": 1.0
+      },
+      "curve": {
+        "common_rows": 71,
+        "vertical_iou": 1.0,
+        "mean_error_px": 1.254330098317054e-10,
+        "max_error_px": 1.8991386241395958e-10,
+        "rmse_px": 1.3024181717131698e-10
+      }
+    },
+    {
+      "image": "solidYellowCurve.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "0aa00e00772c23ec2726f6dac2b88ca4092cb2db5621869cd155034f34900092",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 141,
+        "inliers": 66,
+        "poly": {
+          "a": -0.0005092141962611808,
+          "b": -1.239033189822464,
+          "c": 292.19921474306614
+        },
+        "mse": 0.10578002376128594,
+        "y_min": 113.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 141,
+        "inliers": 65,
+        "poly": {
+          "a": -0.00038682409372508327,
+          "b": -1.2731585375454213,
+          "c": 294.5461551942355
+        },
+        "mse": 0.08620963498366777,
+        "y_min": 113.0,
+        "y_max": 178.0,
+        "hardware_models": 917,
+        "software_models": 60,
+        "input_hash": 3905811712,
+        "mask_hash": 2554765989,
+        "debug_hash": 1556256743,
+        "processing_cycles": 2706404046,
+        "processing_seconds": 54.12808092,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": 0,
+      "inlier_count_difference": -1,
+      "original_mask": {
+        "python_pixels": 474,
+        "fpga_pixels": 198,
+        "differing_pixels": 276,
+        "iou": 0.4177215189873418,
+        "dice": 0.5892857142857143
+      },
+      "horizontal_mask": {
+        "python_pixels": 201,
+        "fpga_pixels": 198,
+        "differing_pixels": 11,
+        "iou": 0.9463414634146341,
+        "dice": 0.9724310776942355
+      },
+      "curve": {
+        "common_rows": 66,
+        "vertical_iou": 0.9850746268656716,
+        "mean_error_px": 0.0378710708921448,
+        "max_error_px": 0.15043656523667437,
+        "rmse_px": 0.05174183608817992
+      }
+    },
+    {
+      "image": "solidYellowCurve2.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "40389c58dba72e9deb2612bc83b586abf2300c671a3378482d99fbdefe144557",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 192,
+        "inliers": 68,
+        "poly": {
+          "a": 0.0003237210169387388,
+          "b": -1.4918437671806335,
+          "c": 310.3352997443444
+        },
+        "mse": 0.15703899251872355,
+        "y_min": 112.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 191,
+        "inliers": 68,
+        "poly": {
+          "a": 0.00025555617799012404,
+          "b": -1.4728094175550215,
+          "c": 309.0645408242954
+        },
+        "mse": 0.16500994820259535,
+        "y_min": 112.0,
+        "y_max": 179.0,
+        "hardware_models": 864,
+        "software_models": 103,
+        "input_hash": 1690978950,
+        "mask_hash": 3940005253,
+        "debug_hash": 2704442771,
+        "processing_cycles": 3283773604,
+        "processing_seconds": 65.67547208,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": -1,
+      "inlier_count_difference": 0,
+      "original_mask": {
+        "python_pixels": 479,
+        "fpga_pixels": 204,
+        "differing_pixels": 275,
+        "iou": 0.42588726513569936,
+        "dice": 0.5973645680819912
+      },
+      "horizontal_mask": {
+        "python_pixels": 204,
+        "fpga_pixels": 204,
+        "differing_pixels": 4,
+        "iou": 0.9805825242718447,
+        "dice": 0.9901960784313726
+      },
+      "curve": {
+        "common_rows": 68,
+        "vertical_iou": 1.0,
+        "mean_error_px": 0.03692489315282815,
+        "max_error_px": 0.05801918414383067,
+        "rmse_px": 0.04079146732197365
+      }
+    },
+    {
+      "image": "solidYellowLeft.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "0b4186b893df94d642b9f67d8f363ebb9277753b21263309957b649121f1bd6e",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 185,
+        "inliers": 68,
+        "poly": {
+          "a": -0.0006174210450501983,
+          "b": -1.2043389461275358,
+          "c": 286.6184182173354
+        },
+        "mse": 0.11807856126945208,
+        "y_min": 99.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 185,
+        "inliers": 68,
+        "poly": {
+          "a": -0.001217014813660783,
+          "b": -1.1035729978982156,
+          "c": 283.1750762904608
+        },
+        "mse": 0.23683090673422924,
+        "y_min": 99.0,
+        "y_max": 179.0,
+        "hardware_models": 883,
+        "software_models": 91,
+        "input_hash": 1319706617,
+        "mask_hash": 1084861662,
+        "debug_hash": 2201420854,
+        "processing_cycles": 3219759427,
+        "processing_seconds": 64.39518854,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": 0,
+      "inlier_count_difference": 0,
+      "original_mask": {
+        "python_pixels": 583,
+        "fpga_pixels": 243,
+        "differing_pixels": 406,
+        "iou": 0.3409090909090909,
+        "dice": 0.5084745762711864
+      },
+      "horizontal_mask": {
+        "python_pixels": 243,
+        "fpga_pixels": 243,
+        "differing_pixels": 232,
+        "iou": 0.35376044568245124,
+        "dice": 0.522633744855967
+      },
+      "curve": {
+        "common_rows": 81,
+        "vertical_iou": 1.0,
+        "mean_error_px": 1.554257699121648,
+        "max_error_px": 4.61782113387801,
+        "rmse_px": 2.069394744301939
+      }
+    },
+    {
+      "image": "whiteCarLaneSwitch.jpg",
+      "width": 320,
+      "height": 180,
+      "source_sha256": "6482b96813475cc0b92f0bdcb3bbe6ca39411bc8270701ddaf9d5938cc5af8b1",
+      "config": {
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "python": {
+        "found": true,
+        "points": 192,
+        "inliers": 69,
+        "poly": {
+          "a": 0.00036963529807063013,
+          "b": -1.379648022181318,
+          "c": 299.6148975979073
+        },
+        "mse": 0.16578007734068811,
+        "y_min": 104.0,
+        "y_max": 179.0
+      },
+      "fpga": {
+        "width": 320,
+        "height": 180,
+        "found": true,
+        "points": 192,
+        "inliers": 70,
+        "poly": {
+          "a": -2.228221326897641e-05,
+          "b": -1.2617138742087335,
+          "c": 290.8811045807648
+        },
+        "mse": 0.17632728148361784,
+        "y_min": 102.0,
+        "y_max": 179.0,
+        "hardware_models": 868,
+        "software_models": 111,
+        "input_hash": 2958133214,
+        "mask_hash": 3346227641,
+        "debug_hash": 901090436,
+        "processing_cycles": 3474949669,
+        "processing_seconds": 69.49899338,
+        "iterations": 1000,
+        "threshold": 1.0,
+        "min_inliers": 50,
+        "seed": 42,
+        "thickness": 3,
+        "precision": "double"
+      },
+      "same_detection": true,
+      "point_count_difference": 0,
+      "inlier_count_difference": 1,
+      "original_mask": {
+        "python_pixels": 494,
+        "fpga_pixels": 234,
+        "differing_pixels": 268,
+        "iou": 0.46184738955823296,
+        "dice": 0.6318681318681318
+      },
+      "horizontal_mask": {
+        "python_pixels": 228,
+        "fpga_pixels": 234,
+        "differing_pixels": 38,
+        "iou": 0.848,
+        "dice": 0.9177489177489178
+      },
+      "curve": {
+        "common_rows": 76,
+        "vertical_iou": 0.9743589743589743,
+        "mean_error_px": 0.1729303335463732,
+        "max_error_px": 0.7076214306428881,
+        "rmse_px": 0.2426117546553267
+      }
+    }
+  ]
+}

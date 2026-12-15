@@ -2,3 +2,39 @@
 __pycache__/
 nios_software/build/
 nios_software/results/
+
+
+# Quartus e Platform Designer
+/quartus/**/.qsys_edit/
+/quartus/**/db/
+/quartus/**/incremental_db/
+/quartus/**/output_files/
+/quartus/RANSAC_NIOS/nios_consensus/
+/quartus/RANSAC_NIOS/nios_consensus.sopcinfo
+
+# ModelSim e backups de edição
+/quartus/**/work/
+/quartus/**/modelsim.ini
+/quartus/**/transcript
+/quartus/**/*.wlf
+/quartus/**/*.bak
+/verilog/**/*.bak
+
+# Item 5: material auxiliar arquivado (nao faz parte da entrega)
+/quartus/RANSAC_Backup/
+
+# Arquivos regenerados pelo Platform Designer e estado local da interface
+/quartus/RANSAC_acelerado/nios_consensus_accel/
+/quartus/RANSAC_acelerado/nios_consensus_accel.sopcinfo
+/quartus/**/*.qws
+/quartus/**/*~
+/quartus/**/unsaved/
+
+# Auxiliares locais de automacao; fontes, testes e configuracoes permanecem versionados.
+/nios_software/nios/build_nios.ps1
+/nios_software/nios/load_nios.ps1
+/nios_software/tests/build_accel_test.cmd
+/nios_software/tools/build_reference.cmd
+/quartus/RANSAC_acelerado/build_hw.ps1
+/nios_software/nios/medir_cinco_imagens.ps1
+/quartus/RANSAC_acelerado/verificar_sdram.tcl

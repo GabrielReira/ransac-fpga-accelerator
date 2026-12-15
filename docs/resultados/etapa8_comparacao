@@ -1,0 +1,100 @@
+# Etapa 8 — comparação Python × FPGA
+
+As seis imagens foram enviadas pela UART e processadas na DE2-115 com
+Nios II/e e acelerador de consenso. As máscaras e os modelos recebidos
+foram comparados com a referência original de `python/ransac.py`.
+
+Configuração comum: 320×180, redimensionamento INTER_AREA, 1.000 tentativas,
+threshold 1 px, mínimo de 50 inliers, seed 42 e espessura 3. O programa
+embarcado usa double e a UART opera em 9600 baud, 8N1. O firmware é o
+`uart_image.c` da etapa 7, sem mudanças no C ou no Verilog nesta etapa.
+
+O comparador verificou os hashes do RGB e da máscara, as dimensões, os
+parâmetros e a correspondência entre a máscara e o modelo da placa.
+O algoritmo Python foi executado novamente sobre cada imagem reduzida,
+preservando seu sorteio, ajuste e desenho originais.
+
+## Resultados
+
+Em todas as imagens, as duas implementações encontraram uma faixa.
+As contagens abaixo estão na ordem **Python/FPGA**. O erro da curva é
+horizontal, em pixels, nas linhas inteiras do intervalo vertical comum.
+
+| Imagem | Pontos | Inliers | IoU original | IoU horizontal | Erro médio (px) | Erro máximo (px) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| solidWhiteCurve | 114/114 | 69/69 | 0.319340 | 1.000000 | 1.02538e-10 | 1.55126e-10 |
+| solidWhiteRight | 115/115 | 71/71 | 0.375661 | 1.000000 | 1.25433e-10 | 1.89914e-10 |
+| solidYellowCurve | 141/141 | 66/65 | 0.417722 | 0.946341 | 0.0378711 | 0.150437 |
+| solidYellowCurve2 | 192/191 | 68/68 | 0.425887 | 0.980583 | 0.0369249 | 0.0580192 |
+| solidYellowLeft | 185/185 | 68/68 | 0.340909 | 0.353760 | 1.55426 | 4.61782 |
+| whiteCarLaneSwitch | 192/192 | 69/70 | 0.461847 | 0.848000 | 0.17293 | 0.707621 |
+
+IoU original compara a máscara da polilinha OpenCV com a máscara recebida
+da FPGA, sem os pontos de debug. IoU horizontal usa o modelo Python
+rasterizado com a largura horizontal de 3 pixels do C. Essa representação
+auxiliar separa as diferenças de desenho das diferenças de posição da curva.
+Ela não substitui a máscara Python original. IoU igual a 1 indica coincidência.
+
+As curvas das duas imagens brancas praticamente coincidem. Em cinco das
+seis imagens, o erro máximo fica abaixo de 1 px. A maior diferença está
+em `solidYellowLeft`: cerca de 4,62 px no trecho comum. Portanto, os
+resultados Python e FPGA não são idênticos pixel a pixel.
+
+## Análise das diferenças
+
+**Desenho:** o Python usa uma polilinha do OpenCV com espessura 3; o C
+preenche 3 pixels horizontalmente em cada linha. Em uma curva inclinada,
+essas duas regras produzem larguras horizontais diferentes. Isso explica
+o IoU original de cerca de 0,32 em `solidWhiteCurve`, mesmo com os modelos
+praticamente coincidentes e IoU horizontal igual a 1.
+
+**Sorteio:** a seed 42 é usada nos dois lados, mas o NumPy gera permutações
+e o C usa xorshift para sortear três índices distintos. Isso pode mudar
+os inliers e o modelo escolhido. Em uma verificação separada no computador,
+o Python foi executado com os mesmos pontos, amostras e ordem de inliers
+do C. O erro máximo entre os ajustes caiu para menos de 3.7e-10 px
+nas seis imagens. Essa verificação explica as diferenças de sorteio;
+a comparação principal da tabela mantém o Python original.
+
+**ROI:** o preenchimento do polígono pelo OpenCV e o arredondamento por
+linha do C diferem em dois pixels de tinta nas imagens `solidYellowCurve2`
+e `solidYellowLeft`, e em um pixel em `whiteCarLaneSwitch`. Em
+`solidYellowCurve2`, isso produz 192 pontos no Python e 191 no C. Mantendo
+o RANSAC C e variando apenas esses pontos, a mudança na curva foi de
+aproximadamente 0,058 px. Nos demais casos, essa troca não mudou o modelo C
+selecionado. Esses diagnósticos não alteraram as implementações entregues.
+
+**Acelerador e UART:** nas seis imagens, a máscara recebida foi idêntica,
+byte a byte, à saída C de referência da etapa 6. Os modelos, contagens,
+MSE e limites verticais também coincidiram. Essa conferência utilizou os
+arquivos `nios_software/build/ismce/accel-<imagem>/reference_*`. As diferenças
+em relação ao Python já aparecem na implementação C, antes da aceleração.
+
+## Arquivos e reprodução
+
+- [Guia de execução e definição das métricas](../etapa8_comparador.md).
+- [Métricas e modelos completos](etapa8_comparacao.json).
+- [Tabela CSV](etapa8_comparacao.csv).
+- [Comparação visual](etapa8_comparacao.png): Python à esquerda; sobreposição
+  com largura horizontal comum à direita. Magenta indica Python, verde
+  indica FPGA e branco indica os dois. A sobreposição é produzida no
+  computador usando a máscara recebida da placa.
+
+Ambiente do comparador: Python 3.10.9, NumPy 2.2.6
+e OpenCV 5.0.0. Os sete testes do comparador passaram,
+incluindo métricas conhecidas, integridade dos dados e reprodução do debug
+original da referência Python. Os testes sintéticos não substituem os
+seis testes na placa registrados acima.
+
+Os arquivos brutos da UART ficam em `nios_software/results/etapa8_uart/`;
+as saídas do comparador ficam em `nios_software/results/comparator/`.
+Essas pastas são ignoradas pelo Git. Para repetir a análise sobre os
+resultados recebidos:
+
+```powershell
+python python/comparator/compare.py --fpga-dir nios_software/results/etapa8_uart
+```
+
+A comparação das seis imagens foi concluída. Ela confirma a reprodução
+do C pela implementação acelerada e documenta as diferenças em relação
+ao Python, sem afirmar equivalência exata entre as duas implementações.
